@@ -24,6 +24,12 @@ check that Options+ plugins run on your MX Keypad at all.
 > Entertainment; "Logitech", "Logi", "Options+" and "MX Keypad" are trademarks of
 > Logitech. Other names belong to their owners.
 
+## Documentation
+
+The [wiki](https://github.com/osro/MXKeypadForever/wiki) has step-by-step pages:
+installation, getting started, pages and keypad setup, commands, key combos,
+spell icons, troubleshooting, FAQ and releasing.
+
 ## Requirements
 
 - macOS or Windows (tested on macOS; Windows is untested).

@@ -240,6 +240,19 @@ with a file watcher and also checks every 2 seconds.
   uses that combo. As a fallback, assign the same combo to the key as a plain
   keyboard shortcut in Options+ (for example `⌃⌥⇧F1`). The key keeps casting but
   loses the live icon.
+- **The keypad's page buttons don't change pages.** They only flip between pages
+  that exist in the Options+ profile that is active, and while WoW is in front
+  that is the **MX Keypad Forever** (World of Warcraft) profile, not the global
+  one. A new profile has a single page, so the buttons do nothing until you add
+  more:
+  1. In WoW, `/reload` once, so the plugin knows how many pages the addon uses.
+  2. In Options+, select the MX Keypad and pick the **MX Keypad Forever** profile
+     in the profile/application selector at the top (not "All applications").
+  3. Add a page to that profile (the page control next to the keys; on this Mac
+     the profile is stored with a single "Page (1)" until you do).
+  4. On the new page, drag **More pages › Page 2 › Page 2 · Slot 1 … Slot 9**
+     onto the keys. Repeat for page 3.
+  5. With WoW in front, the page buttons now switch between the pages.
 - **The key still shows the old spell.** Click **Save & Reload** in the window. WoW only
   writes its saved file on reload, logout or exit.
 - **Nothing changes in combat.** WoW blocks binding and secure-button changes in

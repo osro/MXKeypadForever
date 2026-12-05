@@ -35,8 +35,8 @@ local FOOTER_H = 38                 -- bottom bar under the inset
 local RELOAD_W, RELOAD_H, RELOAD_MARGIN = 116, 22, 8
 -- ButtonFrameTemplate places its Inset at (4, -60) .. (-6, 26); we move the
 -- bottom up to make a taller footer bar.
--- The inset starts lower than the template's (-60) to make room for the page
--- selector row under the hint text.
+-- The inset starts lower than the template's (-60) to make room for the
+-- character label row under the hint text (the page selector is in the footer).
 local PAGER_H = 26
 local INSET_LEFT, INSET_TOP, INSET_RIGHT, INSET_BOTTOM = 4, 60 + PAGER_H, 6, FOOTER_H
 
@@ -278,9 +278,9 @@ local function CreateMainFrame()
     footer:SetPoint("RIGHT", frame, "RIGHT", -SIDE, 0)
     frame.footer = footer
 
-    -- Profile label at the left of the footer bar, vertically centred. It may
-    -- use the space up to the Reload button; very long names end in "...".
-    frame.status = footer:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    -- Profile label ("Name · Class"), shown in the header under the hint (see
+    -- below); very long names end in "...".
+    frame.status = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     frame.status:SetJustifyH("LEFT")
     frame.status:SetJustifyV("MIDDLE")
     frame.status:SetWordWrap(false)
@@ -338,8 +338,9 @@ local function CreateMainFrame()
         glow.pulse = pulse
     end
     reload.glow = glow
-    frame.status:SetPoint("LEFT", footer, "LEFT", 12, 0)
-    frame.status:SetPoint("RIGHT", reload, "LEFT", -RELOAD_MARGIN, 0)
+    -- Character label in the header row under the hint, left-aligned with it.
+    frame.status:SetPoint("LEFT", frame, "TOPLEFT", 66, -(60 + PAGER_H / 2))
+    frame.status:SetPoint("RIGHT", frame, "TOPRIGHT", -10, -(60 + PAGER_H / 2))
 
     -- Short hint at the top, beside the portrait.
     frame.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -350,15 +351,17 @@ local function CreateMainFrame()
 
     -- Page selector between the hint and the slots: < Page 1 of 3 >, using
     -- the spellbook's page arrows. Guess: those textures exist in Forever.
-    local pager = CreateFrame("Frame", nil, frame)
-    pager:SetSize(INSET_W, PAGER_H)
-    pager:SetPoint("BOTTOM", inset, "TOP", 0, 0)
+    -- In the footer bar, left of Save & Reload: "< Page 1 of 3 >".
+    local PAGER_W = 136
+    local pager = CreateFrame("Frame", nil, footer)
+    pager:SetSize(PAGER_W, PAGER_H)
+    pager:SetPoint("LEFT", footer, "LEFT", 6, 0) -- vertically centred in the bar
     pager.text = pager:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     pager.text:SetPoint("CENTER", 0, 1)
     local function Arrow(direction, x)
         local arrow = CreateFrame("Button", nil, pager)
         arrow:SetSize(24, 24)
-        arrow:SetPoint("CENTER", x, 1)
+        arrow:SetPoint("CENTER", x, 0)
         local base = "Interface\\Buttons\\UI-SpellbookIcon-" .. direction .. "Page-"
         arrow:SetNormalTexture(base .. "Up")
         arrow:SetPushedTexture(base .. "Down")
@@ -366,8 +369,8 @@ local function CreateMainFrame()
         arrow:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
         return arrow
     end
-    pager.prev = Arrow("Prev", -62)
-    pager.next = Arrow("Next", 62)
+    pager.prev = Arrow("Prev", -(PAGER_W - 24) / 2)
+    pager.next = Arrow("Next", (PAGER_W - 24) / 2)
     pager.prev:SetScript("OnClick", function() ns.ShowPage(CurrentPage() - 1) end)
     pager.next:SetScript("OnClick", function() ns.ShowPage(CurrentPage() + 1) end)
     frame.pager = pager

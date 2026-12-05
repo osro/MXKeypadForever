@@ -116,15 +116,15 @@ one-time drag.
 1. Open the window: click the keypad button on the minimap rim, type `/mxk`, or use
    the addon compartment menu next to the minimap. Drag the minimap button to move
    it around the rim. Drag the window by its background to move it. Escape closes it.
-2. Pick a page with the arrows above the slots (**Page 1 of 3**), then drag a spell
+2. Pick a page with the arrows at the bottom left (**Page 1 of 3**), then drag a spell
    (from the spellbook), an item (from your bags) or a macro onto a slot.
    Right-click a slot to clear it.
 3. Click **Save & Reload** at the bottom right (or type `/mxk reload`) so the keypad
    keys update. The button pulses while you have unsaved changes and is disabled
    in combat.
 
-Slots are saved per character and spec. The footer shows the current profile
-(`Name · Spec`). Key combos are shared by all characters. The keypad always shows
+Slots are saved per character and spec. The current profile (`Name · Spec`) is
+shown under the hint at the top of the window. Key combos are shared by all characters. The keypad always shows
 the character that was played most recently.
 
 ## Key combos

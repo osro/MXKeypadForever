@@ -44,6 +44,9 @@ jobs:
       # and uploads it. It only uploads on a tag, with the CF_API_KEY secret set
       # and a real "## X-Curse-Project-ID:" in the TOC (0 = none);
       # otherwise it only packages (-d), and the zip is checked against ours.
+      # WoW Forever only: -g forever pins the CurseForge game type, and the
+      # build fails if the TOC lists any interface version outside 16xxx
+      # (Forever), so nothing can tag the file for retail or classic.
       - name: CurseForge setup
         id: cf
         working-directory: src
@@ -51,7 +54,13 @@ jobs:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
         run: |
           id=$(awk -F: '/^## X-Curse-Project-ID:/ { gsub(/[ \t\r]/, "", $2); print $2 }' addon/MXKeypadForever/MXKeypadForever.toc)
-          args='-t src -u -n {package-name}-{project-version}:{project-version}'
+          toc=addon/MXKeypadForever/MXKeypadForever.toc
+          if grep -qiE '^## Interface-' "$toc" || awk -F: '/^## Interface:/ { gsub(/[ \t\r]/, "", $2); n = split($2, v, ","); for (i = 1; i <= n; i++) if (v[i] !~ /^16[0-9][0-9][0-9]$/) bad = 1 } END { exit !bad }' "$toc"; then
+            echo "::error::$toc must target WoW Forever only (## Interface: 16xxx, no Interface-<flavor> lines)"
+            exit 1
+          fi
+          ls addon/MXKeypadForever/*.toc
+          args='-t src -u -g forever -n {package-name}-{project-version}:{project-version}'
           if [[ "$GITHUB_REF_TYPE" == "tag" && -n "$CF_API_KEY" && -n "$id" && "$id" != "0" ]]; then
             echo "Uploading to CurseForge project $id"
           else

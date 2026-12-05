@@ -27,6 +27,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
             PluginResources.Init(this.Assembly);
             this.Store = new SlotStore(() => this.TryGetPluginSetting("wowPath", out var value) ? value : null);
             this.Store.Changed += (_, _) => this.UpdateStatus();
+            this.Store.Changed += (_, _) => this.PrefetchIcons();
             this.Icons = new IconCache(
                 () => System.IO.Path.Combine(this.GetPluginDataDirectory(), "icons"),
                 new IIconProvider[] { new WagoIconProvider(this.WebIconsEnabled) });
@@ -42,6 +43,22 @@ namespace Loupedeck.MXKeypadForeverPlugin
         {
             this.Store.Dispose();
             this.Icons.Dispose();
+        }
+
+        // Fetch every slot's icon as soon as the addon's file is read, so keys
+        // (including ones on pages Options+ isn't showing) have them ready.
+        private void PrefetchIcons()
+        {
+            var ids = new System.Collections.Generic.List<Int64>();
+            for (var i = 0; i < this.Store.PageCount * SlotStore.SlotCount; i++)
+            {
+                var icon = this.Store.GetSlot(i)?.Icon ?? 0;
+                if (icon > 0)
+                {
+                    ids.Add(icon);
+                }
+            }
+            this.Icons.Prefetch(ids);
         }
 
         // Web icons are on unless the plugin setting "webIcons" or the line

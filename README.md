@@ -183,24 +183,29 @@ https://wago.tools/api/casc/<iconFileId>?product=wowf
   generic User-Agent.
 - **Request limits:** one request per icon, ever, and at most two at a time, each
   with a 10-second timeout and two retries. If an icon fails, it isn't requested
-  again for an hour.
+  again for ten minutes.
 - **Decoding:** the plugin turns the icon (Blizzard's BLP format) into a PNG
   itself and caches it in the plugin's data folder:
   - macOS: `~/Library/Application Support/Logi/LogiPluginService/PluginData/MXKeypadForever/icons/`
   - Windows: the same `PluginData\MXKeypadForever\icons\` folder under the Logi Plugin Service data folder.
 
   Delete a file there to fetch that icon again.
-- **Fallback:** cached icons work offline. While an icon is downloading, or if it
-  can't be fetched, the key shows a drawn glyph chosen from the spell name (a
-  flame for fire spells, a leaf for nature, and so on). It switches to the real
-  icon by itself when the icon arrives.
+- **When there's no icon:** cached icons work offline. The plugin fetches every
+  slot's icon as soon as it reads the addon's file, so keys usually have theirs
+  before you see them. Until an icon is there, or if it can't be fetched, the key
+  is a plain dark tile with just its slot label (three small dots while it's
+  downloading). Empty slots look the same, without the dots. The key switches to
+  the real icon by itself when it arrives. A failed icon is tried again after ten
+  minutes, or right away after your next Save & Reload.
 - **Turning downloads off:** set the plugin setting `webIcons` to `off`, or add
   `webicons=off` to the config file (see below). Icons already cached are still shown.
+- **Key labels:** the small chip in the corner is the slot number on page 1 and
+  `page·slot` (for example `2·3`) on later pages.
 
 The icon art belongs to Blizzard Entertainment. It is downloaded to your own
 computer only and is not part of this repository or of the plugin package.
 wago.tools is an independent community site and publishes no terms or rate limits
-for its API; if it goes away, the keys keep the glyphs.
+for its API; if it goes away, icons not yet cached stay plain tiles.
 
 ## Plugin settings and the WoW folder
 
@@ -294,11 +299,11 @@ These are also marked in the code.
 addon/MXKeypadForever/      WoW addon (TOC, Core.lua, UI.lua, Minimap.lua, Media/)
 plugin/MXKeypadForever/     Options+ plugin (C#, Logi Plugin SDK)
   src/Actions/              Slot 1..9 (page 1) and More pages (pages 2-5) actions
-  src/Wow/                  SavedVariables reader, key combos, glyph art
+  src/Wow/                  SavedVariables reader, key combos, key drawing
   src/Icons/                wago.tools provider, icon cache, BLP decoder, PNG writer
 plugin/KeypadTest/          one-key test plugin
 tools/make_portrait.py      paints Media/KeypadPortrait.tga (the window portrait)
-docs/                       previews of our own art
+docs/                       preview of the window portrait (our own art)
 ```
 
 The window portrait is our own painting of the MX Keypad in a WoW icon style. No

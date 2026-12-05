@@ -28,9 +28,8 @@ namespace Loupedeck.MXKeypadForeverPlugin
             return String.IsNullOrEmpty(slot?.Name) ? Label(index) : slot.Name;
         }
 
-        // The real spell icon when it is cached, otherwise (still loading,
-        // offline, web icons off, unknown icon) the drawn glyph. No text besides
-        // the slot number chip (see KeyArt).
+        // The real spell icon when it is cached, otherwise a plain dark tile
+        // (with loading dots while the icon downloads). See KeyArt.
         public static BitmapImage Image(MXKeypadForeverPlugin plugin, Int32 index, PluginImageSize imageSize)
         {
             Int32 px;
@@ -40,8 +39,8 @@ namespace Loupedeck.MXKeypadForeverPlugin
             }
             var slot = plugin?.Store.GetSlot(index);
             var png = slot != null ? plugin.Icons.TryGetPng(slot.Icon) : null;
-            var chip = ChipLabel(index);
-            return BitmapImage.FromSvg(png != null ? KeyArt.IconSvg(chip, png, px) : KeyArt.Svg(chip, slot, px));
+            var loading = png == null && slot != null && plugin.Icons.IsLoading(slot.Icon);
+            return BitmapImage.FromSvg(KeyArt.Svg(ChipLabel(index), png, loading, px));
         }
 
         // "Slot 3" on page 1, "Page 2 · Slot 3" later.

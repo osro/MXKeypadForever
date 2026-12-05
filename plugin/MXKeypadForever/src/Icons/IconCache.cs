@@ -10,10 +10,11 @@ namespace Loupedeck.MXKeypadForeverPlugin
     // Icon PNGs by WoW icon file ID, cached on disk as <dir>/<fileId>.png.
     // A cached icon is never fetched or decoded again. A missing one is fetched
     // in the background from the providers in order (at most two requests at
-    // once, one request per icon; a failed ID is not asked again for an hour); IconReady fires when it arrives so the key can redraw.
+    // once, one request per icon; a failed ID is not asked again for ten minutes,
+    // or until the addon's file changes and Prefetch asks for it again); IconReady fires when it arrives so the key can redraw.
     internal sealed class IconCache : IDisposable
     {
-        private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromHours(1);
+        private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(10);
 
         private readonly Func<String> _dirSource;
         private String _dirValue;
@@ -32,6 +33,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
             this._providers = providers;
         }
 
+        // Raised when a download ends, whether the icon arrived or not.
         public event EventHandler<Int64> IconReady;
 
         private String Dir => this._dirValue ??= this._dirSource();
@@ -68,6 +70,21 @@ namespace Loupedeck.MXKeypadForeverPlugin
             }
             this.StartFetch(fileId);
             return null;
+        }
+
+        // True while a download for this icon is queued or running.
+        public Boolean IsLoading(Int64 fileId) => this._pending.ContainsKey(fileId);
+
+        // Start downloads for icons not cached yet (called when the addon's file
+        // is re-read), so keys have their icons before Options+ asks for them.
+        // Clears earlier failures for these IDs so they're tried again.
+        public void Prefetch(IEnumerable<Int64> fileIds)
+        {
+            foreach (var fileId in fileIds)
+            {
+                this._blockedUntil.TryRemove(fileId, out _);
+                this.TryGetPng(fileId);
+            }
         }
 
         private String PathFor(Int64 fileId) => Path.Combine(this.Dir, fileId.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".png");
@@ -122,10 +139,10 @@ namespace Loupedeck.MXKeypadForeverPlugin
                         File.Move(tmp, path, overwrite: true);
                         this._memory[fileId] = png;
                         PluginLog.Info($"Icon {fileId}: cached from {provider.Name} ({image.Width}x{image.Height})");
-                        this.IconReady?.Invoke(this, fileId);
                         return;
                     }
                     // No provider had it (or all are off/failing): don't ask again for a while.
+                    PluginLog.Info($"Icon {fileId}: not available, trying again in {RetryAfterFailure.TotalMinutes:0} minutes");
                     this._blockedUntil[fileId] = DateTime.UtcNow + RetryAfterFailure;
                 }
                 finally
@@ -144,6 +161,12 @@ namespace Loupedeck.MXKeypadForeverPlugin
             finally
             {
                 this._pending.TryRemove(fileId, out _);
+                // Arrived or gave up: either way the key should redraw (icon, or
+                // the plain tile without loading dots).
+                if (!cancel.IsCancellationRequested)
+                {
+                    this.IconReady?.Invoke(this, fileId);
+                }
             }
         }
 

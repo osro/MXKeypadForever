@@ -53,7 +53,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
         {
             if (this.Store?.GetSlot(this._index)?.Icon == fileId)
             {
-                PluginLog.Info($"Slot {this._index + 1}: icon {fileId} arrived, redrawing the key");
+                PluginLog.Info($"Slot {this._index + 1}: icon {fileId} download finished, redrawing the key");
                 this.ActionImageChanged();
             }
         }

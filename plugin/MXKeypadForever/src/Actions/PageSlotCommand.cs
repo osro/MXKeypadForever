@@ -92,6 +92,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
             {
                 return;
             }
+            var used = false;
             for (var page = 2; page <= store.PageCount; page++)
             {
                 for (var slot = 1; slot <= SlotStore.SlotCount; slot++)
@@ -99,10 +100,17 @@ namespace Loupedeck.MXKeypadForeverPlugin
                     var parameter = $"{page}:{slot}";
                     if (store.GetSlot(IndexOf(parameter))?.Icon == fileId)
                     {
-                        PluginLog.Info($"Page {page} slot {slot}: icon {fileId} arrived, redrawing the key");
+                        PluginLog.Info($"Page {page} slot {slot}: icon {fileId} download finished, redrawing the key");
                         this.ActionImageChanged(parameter);
+                        used = true;
                     }
                 }
+            }
+            if (used)
+            {
+                // The per-parameter notice alone didn't refresh the key in the
+                // Options+ editor (seen 2026-12-05); refresh all of them too.
+                this.ActionImageChanged();
             }
         }
 

@@ -280,8 +280,8 @@ local function CreateMainFrame()
 
     -- Profile label ("Name · Class"), shown in the header under the hint (see
     -- below); very long names end in "...".
-    frame.status = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    frame.status:SetJustifyH("LEFT")
+    frame.status = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    frame.status:SetJustifyH("CENTER")
     frame.status:SetJustifyV("MIDDLE")
     frame.status:SetWordWrap(false)
 
@@ -338,9 +338,10 @@ local function CreateMainFrame()
         glow.pulse = pulse
     end
     reload.glow = glow
-    -- Character label in the header row under the hint, left-aligned with it.
-    frame.status:SetPoint("LEFT", frame, "TOPLEFT", 66, -(60 + PAGER_H / 2))
-    frame.status:SetPoint("RIGHT", frame, "TOPRIGHT", -10, -(60 + PAGER_H / 2))
+    -- Character label in the header row under the hint, centred on the whole
+    -- window like the title (the row is below the round portrait).
+    frame.status:SetPoint("CENTER", frame, "TOP", 0, -(60 + PAGER_H / 2))
+    frame.status:SetWidth(INSET_W - 24)
 
     -- Short hint at the top, beside the portrait.
     frame.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

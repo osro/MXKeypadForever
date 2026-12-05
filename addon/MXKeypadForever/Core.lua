@@ -445,6 +445,127 @@ function ns.SetSlot(index, slot)
     RemindReload(slot and (ns.SlotLabel(index) .. " set to " .. (slot.name or "?") .. ".") or (ns.SlotLabel(index) .. " cleared."))
 end
 
+---------------------------------------------------------------------------
+-- Dragging between slots (like action bars)
+---------------------------------------------------------------------------
+
+-- The slot being dragged from our window: { index = flat slot, slot = table }.
+-- Its slot is already empty (action bars clear the source when you pick it
+-- up); dropping on another slot moves it there or swaps the two.
+ns.dragSource = nil
+
+-- Put a slot's spell, item or macro on the cursor. True if the cursor holds
+-- something afterwards. Guess: C_Spell.PickupSpell / C_Item.PickupItem exist
+-- in Forever (modern client); the old globals are the fallback.
+local function PickupSlot(slot)
+    if slot.type == "spell" then
+        if C_Spell and C_Spell.PickupSpell then
+            C_Spell.PickupSpell(slot.id)
+        elseif PickupSpell then
+            PickupSpell(slot.id)
+        end
+    elseif slot.type == "item" then
+        if C_Item and C_Item.PickupItem then
+            C_Item.PickupItem(slot.id)
+        elseif PickupItem then
+            PickupItem(slot.id)
+        end
+    elseif slot.type == "macro" and PickupMacro then
+        PickupMacro(slot.id)
+    end
+    return GetCursorInfo() ~= nil
+end
+
+-- Does the cursor still hold what was picked up from `slot`? Read the cursor
+-- the same way a drop does; spells can come back as their override ID, so a
+-- matching name counts too.
+local function CursorHolds(slot)
+    local held = slot and GetCursorInfo() and ns.SlotFromCursor()
+    return held ~= nil and held.type == slot.type and (held.id == slot.id or held.name == slot.name)
+end
+
+-- Start dragging slot `index`: its content goes on the cursor and the slot
+-- empties. Not in combat (bindings can't change then).
+function ns.PickupFromSlot(index)
+    local slot = ns.Slot(index)
+    if not slot or GetCursorInfo() then
+        return
+    end
+    if InCombatLockdown() then
+        Print("Can't move slots in combat.")
+        return
+    end
+    if not PickupSlot(slot) then
+        Print("Couldn't pick up " .. (slot.name or "that") .. ".")
+        return
+    end
+    ns.dragSource = { index = index, slot = slot }
+    ns.Profile().slots[index] = nil
+    ns.Apply()
+    ns.MarkDirty()
+end
+
+-- Drop the cursor on slot `index`. From one of our slots: move it here, or
+-- swap if this slot is taken. From the spellbook, bags or macros: set it, and
+-- like action bars the slot's old content goes onto the cursor.
+function ns.DropOnSlot(index)
+    if not ns.CanEdit() then
+        return
+    end
+    local source = ns.dragSource
+    if source and not CursorHolds(source.slot) then
+        source, ns.dragSource = nil, nil
+    end
+    local slot, reason
+    if source then
+        slot = source.slot
+    else
+        slot, reason = ns.SlotFromCursor()
+    end
+    if not slot then
+        if reason then
+            Print(reason)
+        end
+        return
+    end
+    local slots = ns.Profile().slots
+    local old = slots[index]
+    ns.dragSource = nil
+    ClearCursor()
+    slots[index] = slot
+    local message
+    if source and source.index == index then
+        message = nil -- put back where it came from
+    elseif source and old then
+        slots[source.index] = old
+        message = "Swapped " .. ns.SlotLabel(source.index) .. " and " .. ns.SlotLabel(index) .. "."
+    elseif source then
+        message = "Moved " .. (slot.name or "?") .. " to " .. ns.SlotLabel(index) .. "."
+    else
+        message = ns.SlotLabel(index) .. " set to " .. (slot.name or "?") .. "."
+    end
+    ns.Apply()
+    if old and not source then
+        PickupSlot(old)
+    end
+    if message then
+        RemindReload(message)
+    else
+        ns.MarkDirty()
+    end
+end
+
+-- The cursor changed: if it no longer holds the dragged slot (dropped on the
+-- world or another frame, or swapped for something else), the drag is over
+-- and the source slot stays empty, as on action bars.
+function ns.OnCursorChanged()
+    local source = ns.dragSource
+    if source and not CursorHolds(source.slot) then
+        ns.dragSource = nil
+        RemindReload(ns.SlotLabel(source.index) .. " left empty (" .. (source.slot.name or "?") .. " wasn't dropped on a key).")
+    end
+end
+
 function ns.SetKey(index, text)
     if not ns.CanEdit() then return end
     local key, reason = ns.NormalizeKey(text)
@@ -526,6 +647,10 @@ eventFrame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 for _, event in ipairs({ "PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED", "ACTIVE_PLAYER_SPECIALIZATION_CHANGED" }) do
     pcall(eventFrame.RegisterEvent, eventFrame, event)
 end
+-- Guess: CURSOR_CHANGED exists in Forever (modern clients); CURSOR_UPDATE is older.
+if not pcall(eventFrame.RegisterEvent, eventFrame, "CURSOR_CHANGED") then
+    pcall(eventFrame.RegisterEvent, eventFrame, "CURSOR_UPDATE")
+end
 
 eventFrame:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" then
@@ -551,6 +676,8 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
         MXKeypadForeverDB.updated = time()
     elseif event == "GET_ITEM_INFO_RECEIVED" then
         RefreshItemNames()
+    elseif event == "CURSOR_CHANGED" or event == "CURSOR_UPDATE" then
+        ns.OnCursorChanged()
     elseif event == "PLAYER_SPECIALIZATION_CHANGED" and arg1 and arg1 ~= "player" then
         -- another unit's spec changed; ignore
     else

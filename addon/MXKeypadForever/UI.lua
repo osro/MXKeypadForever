@@ -122,19 +122,6 @@ end
 -- Slots
 ---------------------------------------------------------------------------
 
-local function DropOnSlot(index)
-    if not ns.CanEdit() then
-        return
-    end
-    local slot, reason = ns.SlotFromCursor()
-    if slot then
-        ClearCursor()
-        ns.SetSlot(index, slot)
-    elseif reason then
-        ns.Print(reason)
-    end
-end
-
 local function ShowTooltip(button)
     local index = FlatFor(button.index)
     local slot = ns.Slot(index)
@@ -147,7 +134,7 @@ local function ShowTooltip(button)
         GameTooltip:SetText(slot and slot.name or ns.SlotLabel(index), 1, 1, 1)
     end
     GameTooltip:AddLine("Keypad page " .. CurrentPage() .. ", key " .. button.index .. "  (" .. ns.Key(index) .. ")", 0.6, 0.8, 1)
-    GameTooltip:AddLine(slot and "Drag something else here to replace it. Right-click to clear."
+    GameTooltip:AddLine(slot and "Drag it to another key to move or swap it. Right-click to clear."
         or "Drag a spell, item or macro here.", 0.7, 0.7, 0.7, true)
     GameTooltip:Show()
 end
@@ -166,6 +153,7 @@ local function CreateSlotButton(index, parent)
     button:SetPoint("TOP", parent, "TOPLEFT",
         PADDING + LABEL_W / 2 + column * COL_PITCH, -(EDGE + row * CELL_H))
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    button:RegisterForDrag("LeftButton")
 
     button.empty = button:CreateTexture(nil, "BACKGROUND")
     button.empty:SetTexture("Interface\\Buttons\\UI-Quickslot")
@@ -199,12 +187,13 @@ local function CreateSlotButton(index, parent)
     button.label:SetJustifyH("CENTER")
     button.label:SetJustifyV("TOP")
 
-    button:SetScript("OnReceiveDrag", function() DropOnSlot(FlatFor(index)) end)
+    button:SetScript("OnDragStart", function() ns.PickupFromSlot(FlatFor(index)) end)
+    button:SetScript("OnReceiveDrag", function() ns.DropOnSlot(FlatFor(index)) end)
     button:SetScript("OnClick", function(_, mouseButton)
         if mouseButton == "RightButton" then
             if ns.Slot(FlatFor(index)) then ns.SetSlot(FlatFor(index), nil) end
         elseif GetCursorInfo() then
-            DropOnSlot(FlatFor(index))
+            ns.DropOnSlot(FlatFor(index)) -- a click drops too, like action bars
         end
     end)
     button:SetScript("OnEnter", ShowTooltip)
@@ -375,6 +364,10 @@ local function CreateMainFrame()
     pager.next = Arrow("Next", (PAGER_W - ARROW) / 2)
     pager.prev:SetScript("OnClick", function() ns.ShowPage(CurrentPage() - 1) end)
     pager.next:SetScript("OnClick", function() ns.ShowPage(CurrentPage() + 1) end)
+    -- Dragging a slot onto an arrow turns the page and keeps it on the cursor,
+    -- so it can be dropped on another page.
+    pager.prev:SetScript("OnReceiveDrag", function() ns.ShowPage(CurrentPage() - 1) end)
+    pager.next:SetScript("OnReceiveDrag", function() ns.ShowPage(CurrentPage() + 1) end)
     frame.pager = pager
 
     for index = 1, ns.SLOT_COUNT do

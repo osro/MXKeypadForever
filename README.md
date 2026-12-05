@@ -119,6 +119,15 @@ one-time drag.
 2. Pick a page with the arrows at the bottom left (**Page 1 of 3**), then drag a spell
    (from the spellbook), an item (from your bags) or a macro onto a slot.
    Right-click a slot to clear it.
+
+   To move a slot, drag it onto another key, like on the action bars: an
+   empty key takes it, a taken key swaps with it. To move it to another page,
+   drag it onto the page arrow (the page turns and it stays on the cursor),
+   then drop it on a key. Dropping it anywhere else leaves its old key
+   empty. A spell dropped from the spellbook onto a taken key replaces it,
+   and the old one goes onto the cursor. Key combos stay with the key
+   positions, so after a move each key casts what is now in it. Slots can't
+   be moved in combat.
 3. Click **Save & Reload** at the bottom right (or type `/mxk reload`) so the keypad
    keys update. The button pulses while you have unsaved changes and is disabled
    in combat.

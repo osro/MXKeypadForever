@@ -353,15 +353,15 @@ local function CreateMainFrame()
     -- Page selector between the hint and the slots: < Page 1 of 3 >, using
     -- the spellbook's page arrows. Guess: those textures exist in Forever.
     -- In the footer bar, left of Save & Reload: "< Page 1 of 3 >".
-    local PAGER_W = 136
+    local PAGER_W, ARROW = 150, 30
     local pager = CreateFrame("Frame", nil, footer)
     pager:SetSize(PAGER_W, PAGER_H)
     pager:SetPoint("LEFT", footer, "LEFT", 6, 0) -- vertically centred in the bar
     pager.text = pager:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    pager.text:SetPoint("CENTER", 0, 1)
+    pager.text:SetPoint("CENTER", 0, 0)
     local function Arrow(direction, x)
         local arrow = CreateFrame("Button", nil, pager)
-        arrow:SetSize(24, 24)
+        arrow:SetSize(ARROW, ARROW)
         arrow:SetPoint("CENTER", x, 0)
         local base = "Interface\\Buttons\\UI-SpellbookIcon-" .. direction .. "Page-"
         arrow:SetNormalTexture(base .. "Up")
@@ -370,8 +370,9 @@ local function CreateMainFrame()
         arrow:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
         return arrow
     end
-    pager.prev = Arrow("Prev", -(PAGER_W - 24) / 2)
-    pager.next = Arrow("Next", (PAGER_W - 24) / 2)
+    -- All three on the bar's midline (y 0), like Save & Reload.
+    pager.prev = Arrow("Prev", -(PAGER_W - ARROW) / 2)
+    pager.next = Arrow("Next", (PAGER_W - ARROW) / 2)
     pager.prev:SetScript("OnClick", function() ns.ShowPage(CurrentPage() - 1) end)
     pager.next:SetScript("OnClick", function() ns.ShowPage(CurrentPage() + 1) end)
     frame.pager = pager

@@ -1,0 +1,273 @@
+# MX Keypad Forever
+
+Cast spells in **World of Warcraft Forever** from the nine keys of a
+**Logitech MX Keypad**. In the game you put a spell, item or macro into each of
+nine slots. Pressing a keypad key casts that slot, and the key's screen shows the
+slot's icon, with its name underneath.
+
+It has two parts:
+
+- **WoW addon** (`addon/MXKeypadForever`): a 3×3 slot window, a minimap button,
+  and nine hidden secure buttons bound to key combos (`ALT-CTRL-SHIFT-F1` …
+  `ALT-CTRL-SHIFT-F9` by default).
+- **Logi Options+ plugin** (`plugin/MXKeypadForever`): nine actions,
+  **Slot 1** … **Slot 9**. Each action sends its slot's key combo to WoW. The plugin
+  also reads what the addon saved, so each key shows the right icon and name.
+
+`plugin/KeypadTest` is a minimal plugin with one press-counter key. Use it to
+check that Options+ plugins run on your MX Keypad at all.
+
+> Unofficial fan project. It is not affiliated with or endorsed by Blizzard
+> Entertainment or Logitech. "World of Warcraft" is a trademark of Blizzard
+> Entertainment; "Logitech", "Logi", "Options+" and "MX Keypad" are trademarks of
+> Logitech. Other names belong to their owners.
+
+## Requirements
+
+- macOS or Windows (tested on macOS; Windows is untested).
+- World of Warcraft Forever (the `_forever_` client).
+- Logitech MX Keypad and Logi Options+ with plugin support (Logi Plugin Service 6.4 or newer).
+- To build the plugin from source: the [.NET 10 SDK](https://dotnet.microsoft.com/download)
+  and the Logi plugin tool (`dotnet tool install --global LogiPluginTool`).
+
+## How it works
+
+```
+MX Keypad key ──► Options+ action "Slot 3" ──► sends ALT-CTRL-SHIFT-F3
+                                                   │
+WoW: override binding ALT-CTRL-SHIFT-F3 ──► hidden secure button 3 ──► casts slot 3
+
+WoW writes WTF/Account/<ACCOUNT>/SavedVariables/MXKeypadForever.lua
+   on /reload, logout or exit ──► plugin re-reads it ──► key shows the icon and name
+```
+
+Casting works right away after you change a slot. The icons and names on the keys
+update when WoW writes its saved file, which happens only on `/reload`, logout or
+exit. That's why the window has a **Reload** button.
+
+## Install
+
+### 1. The addon
+
+Copy (or symlink) the `addon/MXKeypadForever` folder into WoW Forever's AddOns folder:
+
+- macOS: `/Applications/World of Warcraft/_forever_/Interface/AddOns/`
+- Windows: `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\`
+
+macOS example, run from the repository folder:
+
+```bash
+ln -s "$PWD/addon/MXKeypadForever" "/Applications/World of Warcraft/_forever_/Interface/AddOns/MXKeypadForever"
+```
+
+Start WoW Forever and enable **MX Keypad Forever** in the AddOns list.
+
+### 2. The plugin
+
+**From source.** Building also installs the plugin for you: it writes a link file
+into the Logi Plugin Service's Plugins folder and asks the service to reload the plugin.
+
+- macOS: `~/Library/Application Support/Logi/LogiPluginService/Plugins/`
+- Windows: `%LOCALAPPDATA%\Logi\LogiPluginService\Plugins\`
+
+```bash
+cd plugin/MXKeypadForever
+```
+
+```bash
+dotnet build -c Release
+```
+
+**As a package.** Build a `.lplug4` package, then double-click it to install. Packages
+may also be attached to a GitHub Release later.
+
+```bash
+logiplugintool pack plugin/MXKeypadForever/bin/Release dist/MXKeypadForever.lplug4
+```
+
+If the plugin doesn't appear, restart the Logi Plugin Service (or Options+).
+
+### 3. Options+
+
+1. Open Logi Options+ and select the MX Keypad. **MX Keypad Forever** is listed
+   among the installed plugins.
+2. The plugin is linked to World of Warcraft, so Options+ can keep a WoW-specific
+   profile for the keypad.
+3. Drag **Slot 1** … **Slot 9** (group **WoW Forever**) onto the keys, left to
+   right and top to bottom, to match the 3×3 window in the game.
+
+## Assigning spells
+
+1. Open the window: click the keypad button on the minimap rim, type `/mxk`, or use
+   the addon compartment menu next to the minimap. Drag the minimap button to move
+   it around the rim. Drag the window by its background to move it. Escape closes it.
+2. Drag a spell (from the spellbook), an item (from your bags) or a macro onto a slot.
+   Right-click a slot to clear it.
+3. Click **Reload** at the bottom right (or type `/mxk reload`) so the keypad keys
+   update. Reload is disabled in combat.
+
+Slots are saved per character and spec. The footer shows the current profile
+(`Name · Spec`). Key combos are shared by all characters. The keypad always shows
+the character that was played most recently.
+
+## Key combos
+
+By default slot *n* uses `ALT-CTRL-SHIFT-F`*n*. You can change a combo with `/mxk key`.
+A combo is any of `ALT`, `CTRL` and `SHIFT` plus one of `F1`–`F24`, `A`–`Z`, `0`–`9`
+or `NUMPAD0`–`NUMPAD9`. The plugin reads the combos from the same saved file, so both
+sides always agree. The addon warns you if a combo is also bound to something else in WoW.
+
+Nothing can be changed in combat: slot and binding changes wait until combat ends.
+
+## Slash commands
+
+`/mxk` (or `/mxkeypadforever`):
+
+| Command | What it does |
+|---|---|
+| `/mxk`, `/mxk show`, `/mxk hide` | Toggle, show or hide the window |
+| `/mxk set 1 Fireball` | Put a spell (name or ID) in slot 1 |
+| `/mxk set 2 item Hearthstone` | Put an item (name or ID; a name must be cached) in slot 2 |
+| `/mxk set 3 macro Mount` | Put a macro in slot 3 |
+| `/mxk clear 4` | Empty slot 4 |
+| `/mxk key 5 CTRL-SHIFT-F5` | Change slot 5's key combo |
+| `/mxk keys reset` | Back to `ALT-CTRL-SHIFT-F1..F9` |
+| `/mxk list` | Print the slots and their keys |
+| `/mxk reload` | Reload the UI (same as the **Reload** button) |
+| `/mxk minimap` | Show or hide the minimap button |
+
+## Icons on the keys
+
+Each key shows the slot's real WoW icon, with a thin frame and the slot number in
+the top-left corner. Options+ prints the spell name under the key.
+
+The addon saves each slot's icon file ID. The plugin downloads that icon once from
+[wago.tools](https://wago.tools), a free community site that serves WoW's game
+files by file ID, including WoW Forever builds:
+
+```
+https://wago.tools/api/casc/<iconFileId>?product=wowf
+```
+
+- **What is sent:** no account, no key and nothing about you. The requests use a
+  generic User-Agent.
+- **Request limits:** one request per icon, ever, and at most two at a time, each
+  with a 10-second timeout and two retries. If an icon fails, it isn't requested
+  again for an hour.
+- **Decoding:** the plugin turns the icon (Blizzard's BLP format) into a PNG
+  itself and caches it in the plugin's data folder:
+  - macOS: `~/Library/Application Support/Logi/LogiPluginService/PluginData/MXKeypadForever/icons/`
+  - Windows: the same `PluginData\MXKeypadForever\icons\` folder under the Logi Plugin Service data folder.
+
+  Delete a file there to fetch that icon again.
+- **Fallback:** cached icons work offline. While an icon is downloading, or if it
+  can't be fetched, the key shows a drawn glyph chosen from the spell name (a
+  flame for fire spells, a leaf for nature, and so on). It switches to the real
+  icon by itself when the icon arrives.
+- **Turning downloads off:** set the plugin setting `webIcons` to `off`, or add
+  `webicons=off` to the config file (see below). Icons already cached are still shown.
+
+The icon art belongs to Blizzard Entertainment. It is downloaded to your own
+computer only and is not part of this repository or of the plugin package.
+wago.tools is an independent community site and publishes no terms or rate limits
+for its API; if it goes away, the keys keep the glyphs.
+
+## Plugin settings and the WoW folder
+
+The plugin looks for `_forever_/WTF/Account/*/SavedVariables/MXKeypadForever.lua`
+in this order:
+
+1. The plugin setting `wowPath`.
+2. The environment variable `MXKEYPADFOREVER_WOW`.
+3. The config file:
+   - macOS: `~/Library/Application Support/MXKeypadForever/config.txt`
+   - Windows: `%APPDATA%\MXKeypadForever\config.txt`
+
+   ```
+   # The WoW install folder, the _forever_ folder, or the .lua file itself
+   wow=D:\Games\World of Warcraft
+   # Optional: use only this account folder
+   account=MYACCOUNT
+   # Optional: don't download icons from wago.tools
+   webicons=off
+   ```
+
+4. The default install folders: `/Applications/World of Warcraft` (macOS);
+   `C:\Program Files (x86)\World of Warcraft`, `C:\Program Files\World of Warcraft`
+   and `D:\World of Warcraft` (Windows).
+
+If several accounts have the file, the newest one wins. The plugin notices changes
+with a file watcher and also checks every 2 seconds.
+
+## Troubleshooting
+
+- **The plugin doesn't show in Options+.** Restart the Logi Plugin Service or
+  Options+. Check that KeypadTest works, to rule out plugin support on the device.
+  The plugin shows a warning status if it can't find `MXKeypadForever.lua`. Log
+  in to WoW once with the addon enabled, `/reload`, or set the WoW folder (see above).
+- **Pressing a key doesn't cast.** WoW must be the frontmost app. Check
+  `/mxk list` for the slot's combo, and check that nothing else on your system
+  uses that combo. As a fallback, assign the same combo to the key as a plain
+  keyboard shortcut in Options+ (for example `⌃⌥⇧F1`). The key keeps casting but
+  loses the live icon.
+- **The key still shows the old spell.** Click **Reload** in the window. WoW only
+  writes its saved file on reload, logout or exit.
+- **Nothing changes in combat.** WoW blocks binding and secure-button changes in
+  combat. The addon applies them when combat ends.
+- **Plugin log:**
+  - macOS: `~/Library/Application Support/Logi/LogiPluginService/Logs/plugin_logs/MXKeypadForever.log`
+  - Windows: the matching `Logs\plugin_logs` folder under `%LOCALAPPDATA%\Logi\LogiPluginService\`.
+
+## Known limitations and unverified guesses
+
+These are also marked in the code.
+
+- **Windows is untested.** Unverified there:
+  - the WoW Forever process names (`Wow`, `WowClassic`, `WowForever`, `Wow-64`),
+    which are used only to link the Options+ profile to the game;
+  - the icon cache path.
+- **No device list in the plugin package.** The Logi SDK has no device value for
+  the MX Keypad, so `supportedDevices` is left out of the package file. It works on
+  the MX Keypad tested so far.
+- **`SendKeyboardShortcut`** sends to the frontmost app. If your modifiers arrive
+  differently, use the plain-shortcut fallback above.
+- **Spec detection.** The addon tries several spec APIs and falls back to spec 1.
+  The footer may show the class name instead of the spec name.
+- **Interface version.** The TOC says `## Interface: 16001` (client 1.60.1). Update
+  it, or enable "Load out of date AddOns", after a client update.
+- **Icon source.** Icons depend on wago.tools being reachable for icons not yet cached.
+
+## Development
+
+```
+addon/MXKeypadForever/      WoW addon (TOC, Core.lua, UI.lua, Minimap.lua, Media/)
+plugin/MXKeypadForever/     Options+ plugin (C#, Logi Plugin SDK)
+  src/Actions/              Slot 1..9 actions
+  src/Wow/                  SavedVariables reader, key combos, glyph art
+  src/Icons/                wago.tools provider, icon cache, BLP decoder, PNG writer
+plugin/KeypadTest/          one-key test plugin
+tools/make_portrait.py      paints Media/KeypadPortrait.tga (the window portrait)
+docs/                       previews of our own art
+```
+
+The window portrait is our own painting of the MX Keypad in a WoW icon style. No
+Logitech photo or logo is used. To regenerate it:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install Pillow
+```
+
+```bash
+.venv/bin/python tools/make_portrait.py
+```
+
+WoW only loads a changed texture after a full restart of the game; `/reload` is not enough.
+
+## License
+
+Our code and art are released under the [MIT License](LICENSE), © 2026 osro.
+
+- **Logi Plugin SDK:** the plugin builds against Logitech's `LogiPluginApi` NuGet
+  package, used under Logitech's own terms. It is not included in this repository.
+- **WoW icons:** downloaded at runtime and owned by Blizzard Entertainment. None
+  are included here.

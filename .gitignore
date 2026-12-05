@@ -1,0 +1,21 @@
+# Build output
+**/bin/
+**/obj/
+dist/
+*.lplug4
+
+# Python venv for tools/make_portrait.py
+.venv/
+
+# OS / editor
+.DS_Store
+*.swp
+
+# Blizzard icon art: local review previews and caches only, never committed
+docs/keys-icons-*.png
+**/icons-cache/
+*.blp
+
+# Local configuration
+config.txt
+.env

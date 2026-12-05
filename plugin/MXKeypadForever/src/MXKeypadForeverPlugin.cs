@@ -35,6 +35,8 @@ namespace Loupedeck.MXKeypadForeverPlugin
 
         public override void Load()
         {
+            var version = typeof(MXKeypadForeverPlugin).Assembly.GetName().Version;
+            PluginLog.Info($"MX Keypad Forever plugin {version?.ToString(3) ?? "?"} loaded");
             this.Store.Start();
             this.UpdateStatus();
         }

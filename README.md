@@ -50,14 +50,19 @@ slot is not enough on its own for the keypad.
 
 ## Install
 
+The easiest way is a release: get the two files from the
+[Releases page](https://github.com/osro/MXKeypadForever/releases/latest).
+
 ### 1. The addon
 
-Copy (or symlink) the `addon/MXKeypadForever` folder into WoW Forever's AddOns folder:
+**From a release.** Download `MXKeypadForever-addon-vX.Y.Z.zip` and unzip it into
+WoW Forever's AddOns folder, so you end up with an `AddOns/MXKeypadForever/` folder:
 
 - macOS: `/Applications/World of Warcraft/_forever_/Interface/AddOns/`
 - Windows: `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\`
 
-macOS example, run from the repository folder:
+**From source.** Copy (or symlink) the `addon/MXKeypadForever` folder into the same
+AddOns folder. macOS example, run from the repository folder:
 
 ```bash
 ln -s "$PWD/addon/MXKeypadForever" "/Applications/World of Warcraft/_forever_/Interface/AddOns/MXKeypadForever"
@@ -66,6 +71,12 @@ ln -s "$PWD/addon/MXKeypadForever" "/Applications/World of Warcraft/_forever_/In
 Start WoW Forever and enable **MX Keypad Forever** in the AddOns list.
 
 ### 2. The plugin
+
+**From a release.** Download `MXKeypadForever-plugin-vX.Y.Z.lplug4` and double-click
+it. On macOS, `.lplug4` files open in Logitech's LogiPluginServiceTool (installed
+with Options+), which installs the plugin. (Checked: the file type belongs to that
+tool on a Mac with Options+. Not checked: the install from a release file itself,
+and Windows.)
 
 **From source.** Building also installs the plugin for you: it writes a link file
 into the Logi Plugin Service's Plugins folder and asks the service to reload the plugin.
@@ -81,12 +92,8 @@ cd plugin/MXKeypadForever
 dotnet build -c Release
 ```
 
-**As a package.** Build a `.lplug4` package, then double-click it to install. Packages
-may also be attached to a GitHub Release later.
-
-```bash
-logiplugintool pack plugin/MXKeypadForever/bin/Release dist/MXKeypadForever.lplug4
-```
+**As a package.** `tools/build-release.sh` builds the same files as a release
+into `dist/` (see [Releases](#releases)); double-click the `.lplug4` to install it.
 
 If the plugin doesn't appear, restart the Logi Plugin Service (or Options+).
 
@@ -174,6 +181,7 @@ Nothing can be changed in combat: slot and binding changes wait until combat end
 | `/mxk list` | Print every page's slots and keys |
 | `/mxk reload` | Save & Reload: reload the UI so WoW writes your slots and the keypad updates |
 | `/mxk minimap` | Show or hide the minimap button |
+| `/mxk version` | Show the addon version |
 
 ## Icons on the keys
 
@@ -312,6 +320,9 @@ plugin/MXKeypadForever/     Options+ plugin (C#, Logi Plugin SDK)
   src/Icons/                wago.tools provider, icon cache, BLP decoder, PNG writer
 plugin/KeypadTest/          one-key test plugin
 tools/make_portrait.py      paints Media/KeypadPortrait.tga (the window portrait)
+tools/set-version.sh        stamps VERSION into the TOC, plugin package and csproj
+tools/build-release.sh      builds the release files into dist/
+.github/workflows/          the release workflow
 docs/                       preview of the window portrait (our own art)
 ```
 
@@ -327,6 +338,38 @@ python3 -m venv .venv && .venv/bin/pip install Pillow
 ```
 
 WoW only loads a changed texture after a full restart of the game; `/reload` is not enough.
+
+## Releases
+
+`VERSION` holds the version (semver, `1.2.3`). The addon's TOC, the plugin's
+`LoupedeckPackage.yaml` and its assembly version are stamped from it by
+`tools/set-version.sh`; `/mxk version` and the plugin log show it. Changes are
+listed in [CHANGELOG.md](CHANGELOG.md).
+
+To cut a release, add a CHANGELOG section for the new version, then:
+
+```bash
+tools/set-version.sh 1.2.3
+```
+
+Commit, then tag and push the tag:
+
+```bash
+git tag v1.2.3 && git push origin v1.2.3
+```
+
+The [Release workflow](.github/workflows/release.yml) builds the files with
+`tools/build-release.sh` and publishes a GitHub Release with the addon zip, the
+`.lplug4` and `checksums.txt`. A tag is enough on its own (the workflow stamps the
+tag's version into the build), but bumping `VERSION` keeps local builds in step.
+Running the workflow by hand from the Actions tab builds without publishing.
+
+To build the same files locally (needs the .NET 10 SDK, `dotnet tool install
+--global LogiPluginTool`, and `zip`):
+
+```bash
+tools/build-release.sh
+```
 
 ## License
 

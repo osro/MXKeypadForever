@@ -24,6 +24,9 @@
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
 
     <PluginShortName>MXKeypadForever</PluginShortName>
+
+    <!-- Stamped by tools/set-version.sh from the VERSION file. -->
+    <Version>1.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -39,7 +42,10 @@
     <Message Text="✅ Package files copied to $(OutputPath)..\" Importance="High" />
   </Target>
 
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+  <!-- Links the build into the local Logi Plugin Service and reloads it. Skipped
+       for release builds (tools/build-release.sh) and on CI, where there is no
+       Options+. -->
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(SkipPluginLink)' != 'true' And '$(CI)' != 'true'">
     <Exec Condition="$(OS) == 'Windows_NT'" Command="echo $(BaseOutputPath)$(Configuration)\ &gt; &quot;$(PluginDir)$(ProjectName).link&quot;" />
     <Exec Condition="$(OS) != 'Windows_NT'" Command="echo $(BaseOutputPath)$(Configuration)\ &gt; $(PluginDir)$(ProjectName).link" />
     <Message Text="🔨 Created plugin link at: $(PluginDir)$(ProjectName).link" Importance="High" />

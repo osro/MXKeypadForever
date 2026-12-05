@@ -706,7 +706,7 @@ end
 
 local function List()
     local _, key = ns.Profile()
-    Print("Profile " .. key .. ", " .. ns.PageCount() .. " page(s)")
+    Print("Version " .. ns.Version() .. ". Profile " .. key .. ", " .. ns.PageCount() .. " page(s)")
     for index = 1, ns.TotalSlots() do
         local slot = ns.Slot(index)
         local page, s = ns.PageOf(index)
@@ -714,7 +714,14 @@ local function List()
     end
 end
 
+-- The addon's version from its TOC (stamped by tools/set-version.sh).
+function ns.Version()
+    local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    return get and get(addonName, "Version") or "?"
+end
+
 local function Help()
+    Print("Version " .. ns.Version())
     Print("/mxk show | hide - toggle the 3x3 slot window")
     Print("/mxk set <n> <spell> - e.g. /mxk set 1 Fireball, /mxk set 2:3 item Hearthstone (page 2), /mxk set 3 macro Mount")
     Print("/mxk clear <n> - empty a slot (n or page:n)")
@@ -725,6 +732,7 @@ local function Help()
     Print("/mxk list - show slots and keys")
     Print("/mxk reload - Save & Reload: writes your slots to disk so the keypad updates")
     Print("/mxk minimap - show or hide the minimap button")
+    Print("/mxk version - show the addon version")
 end
 
 SLASH_MXKEYPADFOREVER1 = "/mxk"
@@ -774,6 +782,8 @@ SlashCmdList.MXKEYPADFOREVER = function(input)
         end
     elseif command == "pages" then
         ns.SetPageCount(rest)
+    elseif command == "version" then
+        Print("Version " .. ns.Version())
     elseif command == "minimap" then
         if ns.ToggleMinimapButton then ns.ToggleMinimapButton() end
     elseif command == "reload" then

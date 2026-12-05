@@ -1,0 +1,68 @@
+# Builds the addon zip and the Options+ plugin package with tools/build-release.sh.
+#   - push a tag vX.Y.Z: build and publish a GitHub Release with the files
+#   - run it by hand (workflow_dispatch): build only, files kept as a run artifact
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # A plain clone instead of actions/checkout: this repository uses git's
+      # SHA-256 object format, which `git clone` detects from the server.
+      - name: Clone
+        env:
+          REF: ${{ github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$REF" "https://github.com/${GITHUB_REPOSITORY}.git" src
+          git -C src rev-parse --show-object-format
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install LogiPluginTool
+        run: dotnet tool install --global LogiPluginTool
+
+      - name: Build
+        working-directory: src
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            tools/build-release.sh "$GITHUB_REF_NAME"
+          else
+            tools/build-release.sh
+          fi
+
+      - name: Keep the files (manual runs)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dry-run
+          path: src/dist/
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        working-directory: src
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          {
+            # This version's CHANGELOG section, then the install notes.
+            awk -v v="$version" '/^## /{p = ($2 == v)} p' CHANGELOG.md
+            echo
+            cat .github/release-notes.md
+          } > notes.md
+          gh release create "$TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "MX Keypad Forever $TAG" \
+            --notes-file notes.md \
+            --generate-notes

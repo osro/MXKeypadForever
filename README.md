@@ -2,17 +2,19 @@
 
 Cast spells in **World of Warcraft Forever** from the nine keys of a
 **Logitech MX Keypad**. In the game you put a spell, item or macro into each of
-nine slots. Pressing a keypad key casts that slot, and the key's screen shows the
-slot's icon, with its name underneath.
+nine slots, on up to five pages (three by default). Pressing a keypad key casts
+that slot, the key's screen shows the slot's icon with its name underneath, and
+the keypad's own page buttons switch between the pages.
 
 It has two parts:
 
-- **WoW addon** (`addon/MXKeypadForever`): a 3×3 slot window, a minimap button,
-  and nine hidden secure buttons bound to key combos (`ALT-CTRL-SHIFT-F1` …
-  `ALT-CTRL-SHIFT-F9` by default).
-- **Logi Options+ plugin** (`plugin/MXKeypadForever`): nine actions,
-  **Slot 1** … **Slot 9**. Each action sends its slot's key combo to WoW. The plugin
-  also reads what the addon saved, so each key shows the right icon and name.
+- **WoW addon** (`addon/MXKeypadForever`): a 3×3 slot window with a page
+  selector, a minimap button, and hidden secure buttons bound to key combos, nine
+  per page (page 1: `ALT-CTRL-SHIFT-F1` … `ALT-CTRL-SHIFT-F9` by default).
+- **Logi Options+ plugin** (`plugin/MXKeypadForever`): actions **Slot 1** …
+  **Slot 9** for page 1 and **More pages** › **Page 2 · Slot 1** … for the other
+  pages. Each action sends its slot's key combo to WoW. The plugin also reads what
+  the addon saved, so each key shows the right icon and name.
 
 `plugin/KeypadTest` is a minimal plugin with one press-counter key. Use it to
 check that Options+ plugins run on your MX Keypad at all.
@@ -94,15 +96,28 @@ If the plugin doesn't appear, restart the Logi Plugin Service (or Options+).
    among the installed plugins.
 2. The plugin is linked to World of Warcraft, so Options+ can keep a WoW-specific
    profile for the keypad.
-3. Drag **Slot 1** … **Slot 9** (group **WoW Forever**) onto the keys, left to
-   right and top to bottom, to match the 3×3 window in the game.
+3. On the keypad's first page, drag **Slot 1** … **Slot 9** (group **WoW Forever**)
+   onto the keys, left to right and top to bottom, to match the 3×3 window in the game.
+4. For more pages, add a page to the keypad in Options+ (the keypad's page buttons
+   flip between them). On keypad page 2, drag **More pages** › **Page 2** ›
+   **Page 2 · Slot 1** … **Slot 9** onto the keys the same way; on keypad page 3
+   use **Page 3**, and so on. The **More pages** list only shows the pages the
+   addon uses, so log in and Save & Reload once after installing or changing
+   `/mxk pages`.
+
+Every slot on every page has its own key combo and all of them are bound in WoW
+at the same time, so the keypad's page buttons work instantly, even in combat;
+nothing has to be synced. The plugin can't place the actions for you: a plugin
+can't ship a ready-made keypad layout for Options+ that's reliable, so this is a
+one-time drag.
 
 ## Assigning spells
 
 1. Open the window: click the keypad button on the minimap rim, type `/mxk`, or use
    the addon compartment menu next to the minimap. Drag the minimap button to move
    it around the rim. Drag the window by its background to move it. Escape closes it.
-2. Drag a spell (from the spellbook), an item (from your bags) or a macro onto a slot.
+2. Pick a page with the arrows above the slots (**Page 1 of 3**), then drag a spell
+   (from the spellbook), an item (from your bags) or a macro onto a slot.
    Right-click a slot to clear it.
 3. Click **Save & Reload** at the bottom right (or type `/mxk reload`) so the keypad
    keys update. The button pulses while you have unsaved changes and is disabled
@@ -114,7 +129,17 @@ the character that was played most recently.
 
 ## Key combos
 
-By default slot *n* uses `ALT-CTRL-SHIFT-F`*n*. You can change a combo with `/mxk key`.
+Default combos, slot *n* = 1–9 on each page:
+
+| Page | Default combo |
+|---|---|
+| 1 | `ALT-CTRL-SHIFT-F`*n* (unchanged from before pages existed) |
+| 2 | `ALT-CTRL-F`*n* |
+| 3 | `ALT-SHIFT-F`*n* |
+| 4 | `ALT-CTRL-SHIFT-`*n* (number row) |
+| 5 | `ALT-CTRL-SHIFT-NUMPAD`*n* |
+
+`CTRL-SHIFT-F1..F9` is left free on purpose. You can change any combo with `/mxk key`.
 A combo is any of `ALT`, `CTRL` and `SHIFT` plus one of `F1`–`F24`, `A`–`Z`, `0`–`9`
 or `NUMPAD0`–`NUMPAD9`. The plugin reads the combos from the same saved file, so both
 sides always agree. The addon warns you if a combo is also bound to something else in WoW.
@@ -128,13 +153,16 @@ Nothing can be changed in combat: slot and binding changes wait until combat end
 | Command | What it does |
 |---|---|
 | `/mxk`, `/mxk show`, `/mxk hide` | Toggle, show or hide the window |
-| `/mxk set 1 Fireball` | Put a spell (name or ID) in slot 1 |
+| `/mxk set 1 Fireball` | Put a spell (name or ID) in slot 1 of the page shown in the window |
+| `/mxk set 2:4 Moonfire` | Put a spell in page 2, slot 4 (`page:slot` works in every command) |
 | `/mxk set 2 item Hearthstone` | Put an item (name or ID; a name must be cached) in slot 2 |
 | `/mxk set 3 macro Mount` | Put a macro in slot 3 |
 | `/mxk clear 4` | Empty slot 4 |
 | `/mxk key 5 CTRL-SHIFT-F5` | Change slot 5's key combo |
-| `/mxk keys reset` | Back to `ALT-CTRL-SHIFT-F1..F9` |
-| `/mxk list` | Print the slots and their keys |
+| `/mxk keys reset` | Back to the default combos for every page |
+| `/mxk page 2` | Show page 2 in the window |
+| `/mxk pages 4` | Use 4 pages (1–5; default 3) |
+| `/mxk list` | Print every page's slots and keys |
 | `/mxk reload` | Save & Reload: reload the UI so WoW writes your slots and the keypad updates |
 | `/mxk minimap` | Show or hide the minimap button |
 
@@ -222,6 +250,14 @@ with a file watcher and also checks every 2 seconds.
 
 ## Known limitations and unverified guesses
 
+- **Pages are Options+ pages.** The plugin can't flip pages itself or ship a ready
+  keypad layout, so you place each page's actions once (see Options+ above).
+  A plugin "dynamic folder" could page its own nine keys, but it would take over
+  the keypad and use on-screen next/previous keys instead of the hardware page
+  buttons, so it isn't used.
+- **Combos on pages 2–5** (`ALT-CTRL-F`*n*, `ALT-SHIFT-F`*n*, …) are assumed to be
+  free in macOS and WoW; check `/mxk list` and change any that clash.
+
 These are also marked in the code.
 
 - **Windows is untested.** Unverified there:
@@ -244,7 +280,7 @@ These are also marked in the code.
 ```
 addon/MXKeypadForever/      WoW addon (TOC, Core.lua, UI.lua, Minimap.lua, Media/)
 plugin/MXKeypadForever/     Options+ plugin (C#, Logi Plugin SDK)
-  src/Actions/              Slot 1..9 actions
+  src/Actions/              Slot 1..9 (page 1) and More pages (pages 2-5) actions
   src/Wow/                  SavedVariables reader, key combos, glyph art
   src/Icons/                wago.tools provider, icon cache, BLP decoder, PNG writer
 plugin/KeypadTest/          one-key test plugin

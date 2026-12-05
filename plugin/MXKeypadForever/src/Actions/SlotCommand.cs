@@ -2,15 +2,17 @@ namespace Loupedeck.MXKeypadForeverPlugin
 {
     using System;
 
-    // One MX Keypad key = one slot. Nine separate commands (Slot 1..Slot 9)
+    // Page 1: one MX Keypad key = one slot. Nine separate commands (Slot 1..Slot 9)
     // rather than one command with nine parameters, so each shows up as its own
-    // action in Options+ and can be dragged straight onto a key.
+    // action in Options+ and can be dragged straight onto a key. (Kept as they
+    // were before pages existed, so keys already placed in Options+ keep working.)
+    // Pages 2 and later: PageSlotCommand.
     public abstract class SlotCommand : PluginDynamicCommand
     {
         private readonly Int32 _index;
 
         protected SlotCommand(Int32 slot)
-            : base($"Slot {slot}", $"Press the WoW key combo of MX Keypad Forever slot {slot} and show its spell name.", "WoW Forever")
+            : base($"Slot {slot}", $"Press the WoW key combo of MX Keypad Forever slot {slot} (page 1) and show its spell.", "WoW Forever")
         {
             this._index = slot - 1;
         }
@@ -56,43 +58,13 @@ namespace Loupedeck.MXKeypadForeverPlugin
             }
         }
 
-        protected override void RunCommand(String actionParameter)
-        {
-            var keyText = this.Store?.GetKey(this._index);
-            if (!KeyCombo.TryParse(keyText, out var combo))
-            {
-                PluginLog.Warning($"Slot {this._index + 1}: can't send key '{keyText}'");
-                return;
-            }
-            // Guess: SendKeyboardShortcut delivers the combo to the frontmost app (WoW).
-            // If it doesn't, assign the same combo to the key as a plain keyboard
-            // shortcut in Options+ and keep this action only for its label (see README).
-            this.Plugin.ClientApplication.SendKeyboardShortcut(combo.Key, combo.Modifiers);
-        }
+        protected override void RunCommand(String actionParameter) => SlotKeys.Run(this.Plugin as MXKeypadForeverPlugin, this._index);
 
-        // Options+ prints this under the key image, so the spell name lives here only.
-        protected override String GetCommandDisplayName(String actionParameter, PluginImageSize imageSize)
-        {
-            var slot = this.Store?.GetSlot(this._index);
-            return String.IsNullOrEmpty(slot?.Name) ? $"Slot {this._index + 1}" : slot.Name;
-        }
+        protected override String GetCommandDisplayName(String actionParameter, PluginImageSize imageSize) =>
+            SlotKeys.DisplayName(this.Plugin as MXKeypadForeverPlugin, this._index);
 
-        // The key image: the real spell icon when it is cached, otherwise (still
-        // loading, offline, web icons off, unknown icon) the drawn glyph. No text
-        // besides the slot number (see KeyArt).
-        protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize)
-        {
-            Int32 px;
-            using (var probe = new BitmapBuilder(imageSize))
-            {
-                px = probe.Width;
-            }
-            var slot = this.Store?.GetSlot(this._index);
-            var png = slot != null ? this.Icons?.TryGetPng(slot.Icon) : null;
-            return BitmapImage.FromSvg(png != null
-                ? KeyArt.IconSvg(this._index, png, px)
-                : KeyArt.Svg(this._index, slot, px));
-        }
+        protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
+            SlotKeys.Image(this.Plugin as MXKeypadForeverPlugin, this._index, imageSize);
     }
 
     public sealed class Slot1Command : SlotCommand { public Slot1Command() : base(1) { } }

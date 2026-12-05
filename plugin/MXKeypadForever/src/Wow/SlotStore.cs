@@ -19,12 +19,26 @@ namespace Loupedeck.MXKeypadForeverPlugin
 
     // Reads the MX Keypad Forever addon's SavedVariables file
     //   <WoW>/_forever_/WTF/Account/<ACCOUNT>/SavedVariables/MXKeypadForever.lua
-    // and keeps the nine slot names and key combos of the current profile.
+    // and keeps the slot names and key combos of the current profile, for every
+    // page. Slots and keys are flat: index = (page - 1) * 9 + slot - 1 here
+    // (the file uses 1-based n = (page - 1) * 9 + slot; page 1 = 1..9, as in
+    // files written before pages existed, which have no "pages" field).
     // WoW rewrites that file on /reload, logout and exit; we notice through a
     // FileSystemWatcher and, as a fallback, by polling the file's timestamp.
     internal sealed class SlotStore : IDisposable
     {
-        public const Int32 SlotCount = 9;
+        public const Int32 SlotCount = 9;       // per page
+
+        public const Int32 MaxPages = 5;
+
+        public const Int32 MaxSlots = SlotCount * MaxPages;
+
+        // Default combo prefix per page; slot number appended. Must match
+        // DEFAULT_SETS in the addon's Core.lua.
+        private static readonly String[] DefaultSets =
+        {
+            "ALT-CTRL-SHIFT-F", "ALT-CTRL-F", "ALT-SHIFT-F", "ALT-CTRL-SHIFT-", "ALT-CTRL-SHIFT-NUMPAD",
+        };
 
         private const String FileName = "MXKeypadForever.lua";
         private const String FlavorFolder = "_forever_"; // WoW Forever's folder inside the WoW install
@@ -36,7 +50,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
         private String _signature = "";
         private DateTime _lastWatcherSetup = DateTime.MinValue;
 
-        private SlotInfo[] _slots = new SlotInfo[SlotCount];
+        private SlotInfo[] _slots = new SlotInfo[MaxSlots];
         private String[] _keys = DefaultKeys();
 
         public SlotStore(Func<String> settingOverride)
@@ -50,6 +64,9 @@ namespace Loupedeck.MXKeypadForeverPlugin
         public String SourceFile { get; private set; }
 
         public String Profile { get; private set; }
+
+        // Pages in use (1..MaxPages); 1 for files without a "pages" field.
+        public Int32 PageCount { get; private set; } = 1;
 
         public void Start()
         {
@@ -70,7 +87,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
         {
             lock (this._lock)
             {
-                return index >= 0 && index < SlotCount ? this._slots[index] : null;
+                return index >= 0 && index < MaxSlots ? this._slots[index] : null;
             }
         }
 
@@ -78,12 +95,14 @@ namespace Loupedeck.MXKeypadForeverPlugin
         {
             lock (this._lock)
             {
-                return index >= 0 && index < SlotCount ? this._keys[index] : null;
+                return index >= 0 && index < MaxSlots ? this._keys[index] : null;
             }
         }
 
+        internal static String DefaultKey(Int32 index) => DefaultSets[index / SlotCount] + ((index % SlotCount) + 1);
+
         private static String[] DefaultKeys() =>
-            Enumerable.Range(1, SlotCount).Select(i => "ALT-CTRL-SHIFT-F" + i).ToArray();
+            Enumerable.Range(0, MaxSlots).Select(DefaultKey).ToArray();
 
         // ---- Finding the file ------------------------------------------------
 
@@ -332,8 +351,9 @@ namespace Loupedeck.MXKeypadForeverPlugin
         // Returns true if anything visible changed, null if the file couldn't be read. Called with _lock held.
         private Boolean? Load(String file)
         {
-            var slots = new SlotInfo[SlotCount];
+            var slots = new SlotInfo[MaxSlots];
             var keys = DefaultKeys();
+            var pages = 1;
             String profileKey = null;
 
             if (file != null)
@@ -356,8 +376,12 @@ namespace Loupedeck.MXKeypadForeverPlugin
                 var globals = LuaTableParser.ParseFile(text);
                 if (globals.TryGetValue("MXKeypadForeverDB", out var dbObject) && dbObject is LuaTable db)
                 {
+                    if (db.Get("pages") is Double p && p >= 1)
+                    {
+                        pages = (Int32)Math.Min(MaxPages, Math.Floor(p));
+                    }
                     var keyTable = db.GetTable("keys");
-                    for (var i = 0; i < SlotCount; i++)
+                    for (var i = 0; i < MaxSlots; i++)
                     {
                         if (keyTable?.GetString(i + 1) is String key && key.Length > 0)
                         {
@@ -367,7 +391,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
 
                     profileKey = db.GetString("current");
                     var slotTable = db.GetTable("profiles")?.GetTable(profileKey ?? "")?.GetTable("slots");
-                    for (var i = 0; i < SlotCount; i++)
+                    for (var i = 0; i < pages * SlotCount; i++)
                     {
                         if (slotTable?.GetTable(i + 1) is LuaTable slot)
                         {
@@ -383,12 +407,14 @@ namespace Loupedeck.MXKeypadForeverPlugin
 
             var changed = file != this.SourceFile
                 || profileKey != this.Profile
+                || pages != this.PageCount
                 || !keys.SequenceEqual(this._keys)
                 || !slots.Select(s => s?.Name + "|" + s?.Type + "|" + s?.Icon).SequenceEqual(this._slots.Select(s => s?.Name + "|" + s?.Type + "|" + s?.Icon));
 
             this._slots = slots;
             this._keys = keys;
             this.Profile = profileKey;
+            this.PageCount = pages;
             if (file != this.SourceFile)
             {
                 PluginLog.Info(file == null ? "MXKeypadForever.lua not found" : $"Reading {file}");
@@ -396,7 +422,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
             this.SourceFile = file;
             if (changed)
             {
-                PluginLog.Info($"Profile {profileKey ?? "(none)"}: " + String.Join(", ", slots.Select((s, i) => $"{i + 1}={s?.Name ?? "-"}")));
+                PluginLog.Info($"Profile {profileKey ?? "(none)"}, {pages} page(s): " + String.Join(", ", slots.Take(pages * SlotCount).Select((s, i) => $"{(i / SlotCount) + 1}:{(i % SlotCount) + 1}={s?.Name ?? "-"}")));
             }
             return changed;
         }

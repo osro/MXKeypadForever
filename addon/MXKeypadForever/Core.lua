@@ -1,7 +1,9 @@
 -- MX Keypad Forever: core logic.
 --
--- Nine slots, each holding a spell, item or macro. Each slot has a key combo
--- (default ALT-CTRL-SHIFT-F1..F9). We bind that combo to a hidden secure
+-- Pages of nine slots (default 3 pages, up to 5), each slot holding a spell,
+-- item or macro. Each slot on each page has its own key combo (page 1 default
+-- ALT-CTRL-SHIFT-F1..F9, see DEFAULT_SETS), and all pages are bound at once,
+-- so the MX Keypad's own page buttons switch pages in Options+. We bind that combo to a hidden secure
 -- button that casts the slot. The Logi Options+ plugin presses the combo when
 -- you press an MX Keypad key, and reads the slot names from this addon's
 -- SavedVariables file to draw them on the key LCDs.
@@ -10,8 +12,11 @@
 --   version  = 1
 --   current  = "Name-Realm:specIndex"   -- profile of the last active character/spec
 --   updated  = <time()>                  -- when `current` was last written
+--   pages    = 3                        -- number of pages (1-5)
 --   keys     = { "ALT-CTRL-SHIFT-F1", ... }  -- shared by all profiles, read by the plugin
 --   profiles = { ["Name-Realm:1"] = { slots = { [n] = { type, id, name, icon, key } } } }
+-- Slot and key indexes are flat: n = (page - 1) * 9 + slot, so page 1 is
+-- n = 1..9 exactly as in version 1 files.
 --   ui       = { point, x, y, shown }
 --
 -- WoW only writes SavedVariables on /reload, logout or exit, so the keypad
@@ -19,8 +24,19 @@
 
 local addonName, ns = ...
 
-ns.SLOT_COUNT = 9
+ns.SLOT_COUNT = 9          -- slots per page
+ns.MAX_PAGES = 5
+ns.DEFAULT_PAGES = 3
 ns.DEFAULT_MODIFIERS = "ALT-CTRL-SHIFT-"
+-- Default combo for slot s on page p: prefix .. s. Page 1 keeps the version 1
+-- defaults. CTRL-SHIFT-F1..F9 is left free (another keypad addon uses it).
+local DEFAULT_SETS = {
+    "ALT-CTRL-SHIFT-F",
+    "ALT-CTRL-F",
+    "ALT-SHIFT-F",
+    "ALT-CTRL-SHIFT-",
+    "ALT-CTRL-SHIFT-NUMPAD",
+}
 
 local SLOT_COUNT = ns.SLOT_COUNT
 local eventFrame = CreateFrame("Frame")
@@ -32,8 +48,36 @@ local function Print(message)
 end
 ns.Print = Print
 
+-- Flat index <-> page and slot.
+function ns.PageOf(index)
+    return math.floor((index - 1) / SLOT_COUNT) + 1, (index - 1) % SLOT_COUNT + 1
+end
+
+function ns.FlatIndex(page, slot)
+    return (page - 1) * SLOT_COUNT + slot
+end
+
+function ns.PageCount()
+    local pages = MXKeypadForeverDB and tonumber(MXKeypadForeverDB.pages) or ns.DEFAULT_PAGES
+    return math.max(1, math.min(ns.MAX_PAGES, math.floor(pages)))
+end
+
+function ns.TotalSlots()
+    return ns.PageCount() * SLOT_COUNT
+end
+
+-- "Slot 4" with one page, "Page 2 slot 4" with more.
+function ns.SlotLabel(index)
+    local page, slot = ns.PageOf(index)
+    if ns.PageCount() == 1 then
+        return "Slot " .. slot
+    end
+    return "Page " .. page .. " slot " .. slot
+end
+
 local function DefaultKey(index)
-    return ns.DEFAULT_MODIFIERS .. "F" .. index
+    local page, slot = ns.PageOf(index)
+    return (DEFAULT_SETS[page] or DEFAULT_SETS[1]) .. slot
 end
 ns.DefaultKey = DefaultKey
 
@@ -338,7 +382,7 @@ local function ConfigureButton(button, slot)
     end
 end
 
--- Rebind all nine keys to the current profile. Secure attributes and
+-- Rebind every slot of every page to the current profile. Secure attributes and
 -- bindings can't change in combat, so we queue it until combat ends.
 function ns.Apply()
     if not MXKeypadForeverDB then
@@ -351,7 +395,12 @@ function ns.Apply()
     pendingApply = false
     local profile = ns.Profile()
     ClearOverrideBindings(eventFrame)
-    for index = 1, SLOT_COUNT do
+    for index = ns.TotalSlots() + 1, SLOT_COUNT * ns.MAX_PAGES do
+        if buttons[index] then
+            ConfigureButton(buttons[index], nil) -- pages that were removed
+        end
+    end
+    for index = 1, ns.TotalSlots() do
         local slot = profile.slots[index]
         local button = GetButton(index)
         ConfigureButton(button, slot)
@@ -393,19 +442,19 @@ function ns.SetSlot(index, slot)
     if not ns.CanEdit() then return end
     ns.Profile().slots[index] = slot
     ns.Apply()
-    RemindReload(slot and ("Slot " .. index .. " set to " .. (slot.name or "?") .. ".") or ("Slot " .. index .. " cleared."))
+    RemindReload(slot and (ns.SlotLabel(index) .. " set to " .. (slot.name or "?") .. ".") or (ns.SlotLabel(index) .. " cleared."))
 end
 
 function ns.SetKey(index, text)
     if not ns.CanEdit() then return end
     local key, reason = ns.NormalizeKey(text)
     if not key then
-        Print("Slot " .. index .. ": " .. reason)
+        Print(ns.SlotLabel(index) .. ": " .. reason)
         return
     end
-    for other = 1, SLOT_COUNT do
+    for other = 1, ns.TotalSlots() do
         if other ~= index and ns.Key(other) == key then
-            Print("Slot " .. other .. " already uses " .. key .. ".")
+            Print(ns.SlotLabel(other) .. " already uses " .. key .. ".")
             return
         end
     end
@@ -413,15 +462,30 @@ function ns.SetKey(index, text)
     ns.Apply()
     local action = GetBindingAction(key)
     if action and action ~= "" then
-        Print(key .. " is also bound to " .. action .. " in WoW; slot " .. index .. " overrides it while this addon is loaded.")
+        Print(key .. " is also bound to " .. action .. " in WoW; " .. ns.SlotLabel(index):lower() .. " overrides it while this addon is loaded.")
     end
-    RemindReload("Slot " .. index .. " key set to " .. key .. ".")
+    RemindReload(ns.SlotLabel(index) .. " key set to " .. key .. ".")
+end
+
+function ns.SetPageCount(count)
+    if not ns.CanEdit() then return end
+    count = tonumber(count)
+    if not count or count < 1 or count > ns.MAX_PAGES or count ~= math.floor(count) then
+        Print("Pages must be 1-" .. ns.MAX_PAGES .. ".")
+        return
+    end
+    MXKeypadForeverDB.pages = count
+    if (ns.currentPage or 1) > count then
+        ns.currentPage = count
+    end
+    ns.Apply()
+    RemindReload("Using " .. count .. (count == 1 and " page." or " pages."))
 end
 
 -- Fill in item names that weren't cached when the slot was made.
 local function RefreshItemNames()
     local changed = false
-    for index = 1, SLOT_COUNT do
+    for index = 1, ns.TotalSlots() do
         local slot = ns.Slot(index)
         if slot and slot.type == "item" and slot.name == "Item " .. slot.id then
             local name, icon = ItemNameAndIcon(slot.id)
@@ -445,8 +509,9 @@ local function InitDB()
     MXKeypadForeverDB = db
     db.version = 1
     db.profiles = db.profiles or {}
+    db.pages = tonumber(db.pages) or ns.DEFAULT_PAGES
     db.keys = db.keys or {}
-    for index = 1, SLOT_COUNT do
+    for index = 1, SLOT_COUNT * ns.MAX_PAGES do
         db.keys[index] = db.keys[index] or DefaultKey(index)
     end
     db.ui = db.ui or {}
@@ -500,29 +565,36 @@ end)
 -- Slash commands
 ---------------------------------------------------------------------------
 
+-- "4" = slot 4 on the page shown in the window; "2:4" = page 2, slot 4.
 local function SlotIndex(text)
-    local index = tonumber(text)
-    if index and index >= 1 and index <= SLOT_COUNT and index == math.floor(index) then
-        return index
+    local page, slot = (text or ""):match("^(%d+)[:.](%d+)$")
+    page, slot = tonumber(page), tonumber(slot or text)
+    page = page or ns.currentPage or (MXKeypadForeverDB.ui and MXKeypadForeverDB.ui.page) or 1
+    if slot and slot >= 1 and slot <= SLOT_COUNT and slot == math.floor(slot)
+        and page >= 1 and page <= ns.PageCount() then
+        return ns.FlatIndex(page, slot)
     end
-    Print("Slot must be 1-" .. SLOT_COUNT .. ".")
+    Print("Slot must be 1-" .. SLOT_COUNT .. ", or page:slot like 2:4 (pages 1-" .. ns.PageCount() .. ").")
 end
 
 local function List()
     local _, key = ns.Profile()
-    Print("Profile " .. key)
-    for index = 1, SLOT_COUNT do
+    Print("Profile " .. key .. ", " .. ns.PageCount() .. " page(s)")
+    for index = 1, ns.TotalSlots() do
         local slot = ns.Slot(index)
-        Print(("%d  %s  %s"):format(index, ns.Key(index), slot and (slot.type .. ": " .. slot.name) or "-"))
+        local page, s = ns.PageOf(index)
+        Print(("%d:%d  %s  %s"):format(page, s, ns.Key(index), slot and (slot.type .. ": " .. slot.name) or "-"))
     end
 end
 
 local function Help()
     Print("/mxk show | hide - toggle the 3x3 slot window")
-    Print("/mxk set <n> <spell> - e.g. /mxk set 1 Fireball, /mxk set 2 item Hearthstone, /mxk set 3 macro Mount")
-    Print("/mxk clear <n> - empty a slot")
-    Print("/mxk key <n> <combo> - e.g. /mxk key 1 ALT-CTRL-SHIFT-F1")
-    Print("/mxk keys reset - back to ALT-CTRL-SHIFT-F1..F9")
+    Print("/mxk set <n> <spell> - e.g. /mxk set 1 Fireball, /mxk set 2:3 item Hearthstone (page 2), /mxk set 3 macro Mount")
+    Print("/mxk clear <n> - empty a slot (n or page:n)")
+    Print("/mxk key <n> <combo> - e.g. /mxk key 1 ALT-CTRL-SHIFT-F1, /mxk key 2:1 ALT-CTRL-F1")
+    Print("/mxk keys reset - back to the default combos for every page")
+    Print("/mxk page <n> - show page n in the window")
+    Print("/mxk pages <count> - use 1-" .. ns.MAX_PAGES .. " pages")
     Print("/mxk list - show slots and keys")
     Print("/mxk reload - Save & Reload: writes your slots to disk so the keypad updates")
     Print("/mxk minimap - show or hide the minimap button")
@@ -559,13 +631,22 @@ SlashCmdList.MXKEYPADFOREVER = function(input)
         if index then ns.SetKey(index, combo) end
     elseif command == "keys" and rest:lower() == "reset" then
         if not ns.CanEdit() then return end
-        for index = 1, SLOT_COUNT do
+        for index = 1, SLOT_COUNT * ns.MAX_PAGES do
             MXKeypadForeverDB.keys[index] = DefaultKey(index)
         end
         ns.Apply()
         RemindReload("Keys reset.")
     elseif command == "list" then
         List()
+    elseif command == "page" then
+        local page = tonumber(rest)
+        if page and page >= 1 and page <= ns.PageCount() and page == math.floor(page) then
+            if ns.ShowPage then ns.ShowPage(page) else ns.currentPage = page end
+        else
+            Print("Page must be 1-" .. ns.PageCount() .. ".")
+        end
+    elseif command == "pages" then
+        ns.SetPageCount(rest)
     elseif command == "minimap" then
         if ns.ToggleMinimapButton then ns.ToggleMinimapButton() end
     elseif command == "reload" then

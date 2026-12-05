@@ -19,6 +19,10 @@
     <BaseOutputPath>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\bin\'))</BaseOutputPath>
     <OutputPath>$(BaseOutputPath)$(Configuration)\bin\</OutputPath>
 
+    <!-- The repository uses SHA-256 git objects, which SourceLink rejects. -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+
     <PluginShortName>MXKeypadForever</PluginShortName>
   </PropertyGroup>
 

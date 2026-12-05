@@ -35,10 +35,26 @@ local FOOTER_H = 38                 -- bottom bar under the inset
 local RELOAD_W, RELOAD_H, RELOAD_MARGIN = 116, 22, 8
 -- ButtonFrameTemplate places its Inset at (4, -60) .. (-6, 26); we move the
 -- bottom up to make a taller footer bar.
-local INSET_LEFT, INSET_TOP, INSET_RIGHT, INSET_BOTTOM = 4, 60, 6, FOOTER_H
+-- The inset starts lower than the template's (-60) to make room for the page
+-- selector row under the hint text.
+local PAGER_H = 26
+local INSET_LEFT, INSET_TOP, INSET_RIGHT, INSET_BOTTOM = 4, 60 + PAGER_H, 6, FOOTER_H
 
 local frame
 local slotButtons = {}
+
+-- Page shown in the window (1..PageCount). Slot buttons show slots
+-- (page - 1) * 9 + 1 .. + 9 of the flat slot list.
+local function CurrentPage()
+    local page = ns.currentPage or (MXKeypadForeverDB.ui and MXKeypadForeverDB.ui.page) or 1
+    page = math.max(1, math.min(ns.PageCount(), page))
+    ns.currentPage = page
+    return page
+end
+
+local function FlatFor(position)
+    return ns.FlatIndex(CurrentPage(), position)
+end
 
 ---------------------------------------------------------------------------
 -- Window
@@ -120,16 +136,17 @@ local function DropOnSlot(index)
 end
 
 local function ShowTooltip(button)
-    local slot = ns.Slot(button.index)
+    local index = FlatFor(button.index)
+    local slot = ns.Slot(index)
     GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
     if slot and slot.type == "spell" and GameTooltip.SetSpellByID then
         GameTooltip:SetSpellByID(slot.id)
     elseif slot and slot.type == "item" and GameTooltip.SetItemByID then
         GameTooltip:SetItemByID(slot.id)
     else
-        GameTooltip:SetText(slot and slot.name or ("Slot " .. button.index), 1, 1, 1)
+        GameTooltip:SetText(slot and slot.name or ns.SlotLabel(index), 1, 1, 1)
     end
-    GameTooltip:AddLine("Keypad key " .. button.index .. "  (" .. ns.Key(button.index) .. ")", 0.6, 0.8, 1)
+    GameTooltip:AddLine("Keypad page " .. CurrentPage() .. ", key " .. button.index .. "  (" .. ns.Key(index) .. ")", 0.6, 0.8, 1)
     GameTooltip:AddLine(slot and "Drag something else here to replace it. Right-click to clear."
         or "Drag a spell, item or macro here.", 0.7, 0.7, 0.7, true)
     GameTooltip:Show()
@@ -182,12 +199,12 @@ local function CreateSlotButton(index, parent)
     button.label:SetJustifyH("CENTER")
     button.label:SetJustifyV("TOP")
 
-    button:SetScript("OnReceiveDrag", function() DropOnSlot(index) end)
+    button:SetScript("OnReceiveDrag", function() DropOnSlot(FlatFor(index)) end)
     button:SetScript("OnClick", function(_, mouseButton)
         if mouseButton == "RightButton" then
-            if ns.Slot(index) then ns.SetSlot(index, nil) end
+            if ns.Slot(FlatFor(index)) then ns.SetSlot(FlatFor(index), nil) end
         elseif GetCursorInfo() then
-            DropOnSlot(index)
+            DropOnSlot(FlatFor(index))
         end
     end)
     button:SetScript("OnEnter", ShowTooltip)
@@ -331,17 +348,55 @@ local function CreateMainFrame()
     frame.hint:SetJustifyH("LEFT")
     frame.hint:SetText("Drag spells, items or macros onto the keys.\nRight-click clears. Then Save & Reload.")
 
+    -- Page selector between the hint and the slots: < Page 1 of 3 >, using
+    -- the spellbook's page arrows. Guess: those textures exist in Forever.
+    local pager = CreateFrame("Frame", nil, frame)
+    pager:SetSize(INSET_W, PAGER_H)
+    pager:SetPoint("BOTTOM", inset, "TOP", 0, 0)
+    pager.text = pager:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    pager.text:SetPoint("CENTER", 0, 1)
+    local function Arrow(direction, x)
+        local arrow = CreateFrame("Button", nil, pager)
+        arrow:SetSize(24, 24)
+        arrow:SetPoint("CENTER", x, 1)
+        local base = "Interface\\Buttons\\UI-SpellbookIcon-" .. direction .. "Page-"
+        arrow:SetNormalTexture(base .. "Up")
+        arrow:SetPushedTexture(base .. "Down")
+        arrow:SetDisabledTexture(base .. "Disabled")
+        arrow:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+        return arrow
+    end
+    pager.prev = Arrow("Prev", -62)
+    pager.next = Arrow("Next", 62)
+    pager.prev:SetScript("OnClick", function() ns.ShowPage(CurrentPage() - 1) end)
+    pager.next:SetScript("OnClick", function() ns.ShowPage(CurrentPage() + 1) end)
+    frame.pager = pager
+
     for index = 1, ns.SLOT_COUNT do
         CreateSlotButton(index, inset)
     end
+end
+
+-- Show page `page` of the slots in the window (the keypad itself switches
+-- pages with its own page buttons in Options+).
+function ns.ShowPage(page)
+    page = math.max(1, math.min(ns.PageCount(), tonumber(page) or 1))
+    ns.currentPage = page
+    MXKeypadForeverDB.ui.page = page
+    ns.RefreshUI()
 end
 
 function ns.RefreshUI()
     if not frame then
         return
     end
+    local page = CurrentPage()
+    local pages = ns.PageCount()
+    frame.pager.text:SetText("Page " .. page .. " of " .. pages)
+    frame.pager.prev:SetEnabled(page > 1)
+    frame.pager.next:SetEnabled(page < pages)
     for index, button in ipairs(slotButtons) do
-        local slot = ns.Slot(index)
+        local slot = ns.Slot(FlatFor(index))
         if slot then
             button.icon:SetTexture(slot.icon or 134400) -- 134400 = question mark icon
             button.icon:Show()

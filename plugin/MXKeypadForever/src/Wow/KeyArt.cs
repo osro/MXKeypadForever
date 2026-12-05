@@ -96,7 +96,9 @@ namespace Loupedeck.MXKeypadForeverPlugin
         }
 
         // SVG on a 100x100 canvas, scaled to `px`.
-        public static String Svg(Int32 index, SlotInfo slot, Int32 px)
+        public static String Svg(Int32 index, SlotInfo slot, Int32 px) => Svg((index + 1).ToString(CultureInfo.InvariantCulture), slot, px);
+
+        public static String Svg(String label, SlotInfo slot, Int32 px)
         {
             var style = StyleFor(slot);
             var c = style.Colour;
@@ -129,7 +131,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
             }
 
             // Slot number, small, top-left.
-            sb.Append(Invariant($"<text x='10' y='20' font-family='Helvetica, Arial, sans-serif' font-weight='bold' font-size='15' fill='#c9ced8' fill-opacity='0.85'>{index + 1}</text>"));
+            sb.Append(Invariant($"<text x='10' y='20' font-family='Helvetica, Arial, sans-serif' font-weight='bold' font-size='15' fill='#c9ced8' fill-opacity='0.85'>{label}</text>"));
             if (empty)
             {
                 sb.Append("<text x='50' y='86' text-anchor='middle' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#9aa1ad'>empty</text>");
@@ -141,7 +143,10 @@ namespace Loupedeck.MXKeypadForeverPlugin
         // The real game icon filling the key (its own dark border cropped off,
         // corners rounded), a thin frame, and the slot number on a dark chip in
         // the top-left corner. No name: Options+ prints it under the key.
-        public static String IconSvg(Int32 index, Byte[] png, Int32 px)
+        public static String IconSvg(Int32 index, Byte[] png, Int32 px) => IconSvg((index + 1).ToString(CultureInfo.InvariantCulture), png, px);
+
+        // `label` goes on the chip: "3" on page 1, "2·3" on page 2 and later.
+        public static String IconSvg(String label, Byte[] png, Int32 px)
         {
             var sb = new StringBuilder();
             sb.Append(Invariant($"<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='{px}' height='{px}' viewBox='0 0 100 100'>"));
@@ -152,9 +157,9 @@ namespace Loupedeck.MXKeypadForeverPlugin
             sb.Append(Invariant($"<g clip-path='url(#k)'><image x='-6' y='-6' width='112' height='112' preserveAspectRatio='none' href='data:image/png;base64,{data}' xlink:href='data:image/png;base64,{data}'/></g>"));
             sb.Append("<rect x='2' y='2' width='96' height='96' rx='11' fill='none' stroke='#000' stroke-opacity='0.85' stroke-width='2.5'/>");
             sb.Append("<rect x='3.6' y='3.6' width='92.8' height='92.8' rx='9.5' fill='none' stroke='#c8b27a' stroke-opacity='0.55' stroke-width='1'/>");
-            var chipW = index + 1 >= 10 ? 26 : 19;
+            var chipW = label.Length <= 1 ? 19 : 11 + 8 * label.Length;
             sb.Append(Invariant($"<rect x='7' y='7' width='{chipW}' height='19' rx='4' fill='#000' fill-opacity='0.72'/>"));
-            sb.Append(Invariant($"<text x='{7 + chipW / 2.0}' y='21.5' text-anchor='middle' font-family='Helvetica, Arial, sans-serif' font-weight='bold' font-size='14' fill='#f1f3f6'>{index + 1}</text>"));
+            sb.Append(Invariant($"<text x='{7 + chipW / 2.0}' y='21.5' text-anchor='middle' font-family='Helvetica, Arial, sans-serif' font-weight='bold' font-size='14' fill='#f1f3f6'>{label}</text>"));
             sb.Append("</svg>");
             return sb.ToString();
         }

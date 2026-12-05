@@ -339,10 +339,10 @@ local function CreateMainFrame()
     frame.hint:SetJustifyH("LEFT")
     frame.hint:SetText("Drag spells, items or macros onto the keys.\nRight-click clears. Then Save & Reload.")
 
-    -- Page selector between the hint and the slots: < Page 1 of 3 >, using
+    -- Page selector: "< Page 1/3 >", using
     -- the spellbook's page arrows. Guess: those textures exist in Forever.
-    -- In the footer bar, left of Save & Reload: "< Page 1 of 3 >".
-    local PAGER_W, ARROW = 150, 30
+    -- In the footer bar, left of Save & Reload.
+    local PAGER_W, ARROW = 130, 30
     local pager = CreateFrame("Frame", nil, footer)
     pager:SetSize(PAGER_W, PAGER_H)
     pager:SetPoint("LEFT", footer, "LEFT", 6, 0) -- vertically centred in the bar
@@ -390,7 +390,7 @@ function ns.RefreshUI()
     end
     local page = CurrentPage()
     local pages = ns.PageCount()
-    frame.pager.text:SetText("Page " .. page .. " of " .. pages)
+    frame.pager.text:SetText("Page " .. page .. "/" .. pages)
     frame.pager.prev:SetEnabled(page > 1)
     frame.pager.next:SetEnabled(page < pages)
     for index, button in ipairs(slotButtons) do

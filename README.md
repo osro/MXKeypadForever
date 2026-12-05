@@ -116,7 +116,7 @@ one-time drag.
 1. Open the window: click the keypad button on the minimap rim, type `/mxk`, or use
    the addon compartment menu next to the minimap. Drag the minimap button to move
    it around the rim. Drag the window by its background to move it. Escape closes it.
-2. Pick a page with the arrows at the bottom left (**Page 1 of 3**), then drag a spell
+2. Pick a page with the arrows at the bottom left (**Page 1/3**), then drag a spell
    (from the spellbook), an item (from your bags) or a macro onto a slot.
    Right-click a slot to clear it.
 

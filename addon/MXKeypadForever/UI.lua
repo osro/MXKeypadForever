@@ -32,7 +32,7 @@ local EDGE = PADDING + (LABEL_W - ICON) / 2   -- inset edge to icon edge (51)
 local NAME_ROOM = 14
 local INSET_H = 2 * EDGE + 2 * CELL_H + ICON + NAME_ROOM
 local FOOTER_H = 38                 -- bottom bar under the inset
-local RELOAD_W, RELOAD_H, RELOAD_MARGIN = 80, 22, 8
+local RELOAD_W, RELOAD_H, RELOAD_MARGIN = 116, 22, 8
 -- ButtonFrameTemplate places its Inset at (4, -60) .. (-6, 26); we move the
 -- bottom up to make a taller footer bar.
 local INSET_LEFT, INSET_TOP, INSET_RIGHT, INSET_BOTTOM = 4, 60, 6, FOOTER_H
@@ -273,7 +273,7 @@ local function CreateMainFrame()
     local reload = CreateFrame("Button", "MXKeypadForeverReloadButton", footer, "UIPanelButtonTemplate")
     reload:SetSize(RELOAD_W, RELOAD_H)
     reload:SetPoint("RIGHT", footer, "RIGHT", -RELOAD_MARGIN, 0) -- vertically centred in the bar
-    reload:SetText("Reload")
+    reload:SetText("Save & Reload")
     reload:SetScript("OnClick", function()
         if not InCombatLockdown() then
             ReloadUI()
@@ -281,8 +281,11 @@ local function CreateMainFrame()
     end)
     reload:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Reload UI", 1, 1, 1)
-        GameTooltip:AddLine("Saves your slots so the MX Keypad labels update.", 0.8, 0.8, 0.8, true)
+        GameTooltip:SetText("Save & Reload", 1, 1, 1)
+        GameTooltip:AddLine("Writes your slots to disk by reloading the UI, so the MX Keypad labels and icons update.", 0.8, 0.8, 0.8, true)
+        if ns.dirty then
+            GameTooltip:AddLine("You have unsaved changes.", 1, 0.82, 0, true)
+        end
         if InCombatLockdown() then
             GameTooltip:AddLine("Not available in combat.", 1, 0.3, 0.3, true)
         end
@@ -296,6 +299,28 @@ local function CreateMainFrame()
         self:SetEnabled(event == "PLAYER_REGEN_ENABLED")
     end)
     frame.reload = reload
+
+    -- Unsaved changes: a soft pulsing highlight over the button and white text
+    -- (the template's text is gold; the disabled font still applies in combat). Hidden again after a reload.
+    local glow = reload:CreateTexture(nil, "OVERLAY")
+    glow:SetTexture("Interface\\Buttons\\UI-Panel-Button-Highlight")
+    glow:SetTexCoord(0, 0.625, 0, 0.6875)
+    glow:SetBlendMode("ADD")
+    glow:SetAllPoints()
+    glow:Hide()
+    if glow.CreateAnimationGroup then
+        local pulse = glow:CreateAnimationGroup()
+        pulse:SetLooping("BOUNCE")
+        local fade = pulse:CreateAnimation("Alpha")
+        if fade then
+            fade:SetFromAlpha(0.15)
+            fade:SetToAlpha(0.8)
+            fade:SetDuration(0.9)
+            fade:SetSmoothing("IN_OUT")
+        end
+        glow.pulse = pulse
+    end
+    reload.glow = glow
     frame.status:SetPoint("LEFT", footer, "LEFT", 12, 0)
     frame.status:SetPoint("RIGHT", reload, "LEFT", -RELOAD_MARGIN, 0)
 
@@ -304,7 +329,7 @@ local function CreateMainFrame()
     frame.hint:SetPoint("TOPLEFT", 66, -32)
     frame.hint:SetPoint("TOPRIGHT", -10, -32)
     frame.hint:SetJustifyH("LEFT")
-    frame.hint:SetText("Drag spells, items or macros\nonto the keys. Right-click clears.")
+    frame.hint:SetText("Drag spells, items or macros onto the keys.\nRight-click clears. Then Save & Reload.")
 
     for index = 1, ns.SLOT_COUNT do
         CreateSlotButton(index, inset)
@@ -331,6 +356,7 @@ function ns.RefreshUI()
         end
     end
     frame.status:SetText(ns.ProfileLabel())
+    ns.UpdateReloadButton()
     ns.UpdateHeight()
 end
 
@@ -340,6 +366,23 @@ function ns.UpdateHeight()
         return
     end
     frame:SetHeight(math.floor(INSET_H + INSET_TOP + INSET_BOTTOM + 0.5))
+end
+
+-- Pulse the Save & Reload button while there are unsaved changes.
+function ns.UpdateReloadButton()
+    local reload = frame and frame.reload
+    if not reload then
+        return
+    end
+    if ns.dirty then
+        reload.glow:Show()
+        if reload.glow.pulse then reload.glow.pulse:Play() end
+        reload:SetNormalFontObject("GameFontHighlight")
+    else
+        if reload.glow.pulse then reload.glow.pulse:Stop() end
+        reload.glow:Hide()
+        reload:SetNormalFontObject("GameFontNormal")
+    end
 end
 
 function ns.ToggleUI(show)

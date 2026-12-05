@@ -373,15 +373,27 @@ function ns.CanEdit()
     return true
 end
 
-local function RemindReload()
-    Print("Saved. Click Reload (or type /mxk reload) so the keypad labels update.")
+-- Slots or keys changed since this UI session started: WoW hasn't written
+-- them to disk yet, so the keypad doesn't know. Not saved; a reload clears it.
+ns.dirty = false
+
+function ns.MarkDirty()
+    ns.dirty = true
+    if ns.UpdateReloadButton then
+        ns.UpdateReloadButton()
+    end
+end
+
+local function RemindReload(what)
+    ns.MarkDirty()
+    Print((what and (what .. " ") or "") .. "Click Save & Reload (or type /mxk reload) so the keypad updates.")
 end
 
 function ns.SetSlot(index, slot)
     if not ns.CanEdit() then return end
     ns.Profile().slots[index] = slot
     ns.Apply()
-    RemindReload()
+    RemindReload(slot and ("Slot " .. index .. " set to " .. (slot.name or "?") .. ".") or ("Slot " .. index .. " cleared."))
 end
 
 function ns.SetKey(index, text)
@@ -403,7 +415,7 @@ function ns.SetKey(index, text)
     if action and action ~= "" then
         Print(key .. " is also bound to " .. action .. " in WoW; slot " .. index .. " overrides it while this addon is loaded.")
     end
-    RemindReload()
+    RemindReload("Slot " .. index .. " key set to " .. key .. ".")
 end
 
 -- Fill in item names that weren't cached when the slot was made.
@@ -477,8 +489,10 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "PLAYER_SPECIALIZATION_CHANGED" and arg1 and arg1 ~= "player" then
         -- another unit's spec changed; ignore
     else
-        -- A spec switch: change profile (Apply queues itself in combat).
+        -- A spec switch: change profile (Apply queues itself in combat). The
+        -- keypad still shows the old profile until the next save.
         ns.Apply()
+        ns.MarkDirty()
     end
 end)
 
@@ -510,7 +524,7 @@ local function Help()
     Print("/mxk key <n> <combo> - e.g. /mxk key 1 ALT-CTRL-SHIFT-F1")
     Print("/mxk keys reset - back to ALT-CTRL-SHIFT-F1..F9")
     Print("/mxk list - show slots and keys")
-    Print("/mxk reload - reload the UI so the keypad labels update")
+    Print("/mxk reload - Save & Reload: writes your slots to disk so the keypad updates")
     Print("/mxk minimap - show or hide the minimap button")
 end
 
@@ -549,7 +563,7 @@ SlashCmdList.MXKEYPADFOREVER = function(input)
             MXKeypadForeverDB.keys[index] = DefaultKey(index)
         end
         ns.Apply()
-        RemindReload()
+        RemindReload("Keys reset.")
     elseif command == "list" then
         List()
     elseif command == "minimap" then

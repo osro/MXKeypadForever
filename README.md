@@ -43,7 +43,8 @@ WoW writes WTF/Account/<ACCOUNT>/SavedVariables/MXKeypadForever.lua
 
 Casting works right away after you change a slot. The icons and names on the keys
 update when WoW writes its saved file, which happens only on `/reload`, logout or
-exit. That's why the window has a **Reload** button.
+exit. That's why the window has a **Save & Reload** button: dragging a spell onto a
+slot is not enough on its own for the keypad.
 
 ## Install
 
@@ -103,8 +104,9 @@ If the plugin doesn't appear, restart the Logi Plugin Service (or Options+).
    it around the rim. Drag the window by its background to move it. Escape closes it.
 2. Drag a spell (from the spellbook), an item (from your bags) or a macro onto a slot.
    Right-click a slot to clear it.
-3. Click **Reload** at the bottom right (or type `/mxk reload`) so the keypad keys
-   update. Reload is disabled in combat.
+3. Click **Save & Reload** at the bottom right (or type `/mxk reload`) so the keypad
+   keys update. The button pulses while you have unsaved changes and is disabled
+   in combat.
 
 Slots are saved per character and spec. The footer shows the current profile
 (`Name · Spec`). Key combos are shared by all characters. The keypad always shows
@@ -133,7 +135,7 @@ Nothing can be changed in combat: slot and binding changes wait until combat end
 | `/mxk key 5 CTRL-SHIFT-F5` | Change slot 5's key combo |
 | `/mxk keys reset` | Back to `ALT-CTRL-SHIFT-F1..F9` |
 | `/mxk list` | Print the slots and their keys |
-| `/mxk reload` | Reload the UI (same as the **Reload** button) |
+| `/mxk reload` | Save & Reload: reload the UI so WoW writes your slots and the keypad updates |
 | `/mxk minimap` | Show or hide the minimap button |
 
 ## Icons on the keys
@@ -210,7 +212,7 @@ with a file watcher and also checks every 2 seconds.
   uses that combo. As a fallback, assign the same combo to the key as a plain
   keyboard shortcut in Options+ (for example `⌃⌥⇧F1`). The key keeps casting but
   loses the live icon.
-- **The key still shows the old spell.** Click **Reload** in the window. WoW only
+- **The key still shows the old spell.** Click **Save & Reload** in the window. WoW only
   writes its saved file on reload, logout or exit.
 - **Nothing changes in combat.** WoW blocks binding and secure-button changes in
   combat. The addon applies them when combat ends.

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Release builds can also be published to CurseForge (prepared, not switched on
+  yet). The release zip now includes the LICENSE file.
+
 ## 1.0.0
 
 First release.

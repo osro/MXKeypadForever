@@ -40,12 +40,50 @@ jobs:
             tools/build-release.sh
           fi
 
+      # CurseForge: the BigWigsMods packager builds the addon zip from .pkgmeta
+      # and uploads it. It only uploads on a tag, with the CF_API_KEY secret set
+      # and a real "## X-Curse-Project-ID:" in the TOC (0 = not set up yet);
+      # otherwise it only packages (-d), and the zip is checked against ours.
+      - name: CurseForge setup
+        id: cf
+        working-directory: src
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: |
+          id=$(awk -F: '/^## X-Curse-Project-ID:/ { gsub(/[ \t\r]/, "", $2); print $2 }' addon/MXKeypadForever/MXKeypadForever.toc)
+          args='-t src -u -n {package-name}-{project-version}:{project-version}'
+          if [[ "$GITHUB_REF_TYPE" == "tag" && -n "$CF_API_KEY" && -n "$id" && "$id" != "0" ]]; then
+            echo "Uploading to CurseForge project $id"
+          else
+            echo "Not uploading to CurseForge (tag: $GITHUB_REF_TYPE, token set: $([[ -n $CF_API_KEY ]] && echo yes || echo no), project ID: ${id:-none})"
+            args="$args -d"
+          fi
+          echo "args=$args" >> "$GITHUB_OUTPUT"
+
+      - name: CurseForge package
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: ${{ steps.cf.outputs.args }}
+          pandoc: "false"
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+      - name: Check the CurseForge zip matches the GitHub zip
+        working-directory: src
+        run: |
+          list() { mkdir -p "$2" && unzip -q -o "$1" -d "$2" && (cd "$2" && find . -type f | sort | xargs sha256sum); }
+          diff <(list dist/MXKeypadForever-addon-v*.zip /tmp/ours) <(list "$(ls .release/MXKeypadForever-*.zip | head -1)" /tmp/packager)
+          echo "Same files and contents:"
+          list dist/MXKeypadForever-addon-v*.zip /tmp/ours2
+
       - name: Keep the files (manual runs)
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
         with:
           name: release-dry-run
-          path: src/dist/
+          path: |
+            src/dist/
+            src/.release/*.zip
 
       - name: Publish the release
         if: github.ref_type == 'tag'

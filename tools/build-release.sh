@@ -32,6 +32,7 @@ git ls-files -z addon/MXKeypadForever | while IFS= read -r -d '' f; do
 done
 # The TOC in git may carry an older version; use the stamped one.
 cp addon/MXKeypadForever/MXKeypadForever.toc "$stage/MXKeypadForever/"
+cp LICENSE "$stage/MXKeypadForever/"
 (cd "$stage" && zip -qrX "$addon_zip" MXKeypadForever)
 
 # --- Plugin: a clean Release build (no link into the local Plugins folder), packed.

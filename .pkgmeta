@@ -1,0 +1,22 @@
+# For the BigWigsMods packager (CurseForge uploads, see .github/workflows/release.yml).
+# The addon lives in addon/MXKeypadForever; the package is that folder plus
+# LICENSE, the same files as the GitHub release zip (tools/build-release.sh).
+package-as: MXKeypadForever
+
+enable-nolib-creation: no
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+move-folders:
+  MXKeypadForever/addon/MXKeypadForever: MXKeypadForever
+
+ignore:
+  - plugin
+  - tools
+  - docs
+  - .github
+  - VERSION
+  - README.md
+  - CHANGELOG.md

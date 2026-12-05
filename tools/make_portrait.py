@@ -13,6 +13,9 @@ Then:
 
     .venv/bin/python tools/make_portrait.py
 
+With --logo it writes docs/curseforge-logo.png (400x400) and
+docs/curseforge-logo-512.png instead: the same painting, square, with a gold ring.
+
 Writes addon/MXKeypadForever/Media/KeypadPortrait.tga (256x256, 32-bit) and
 docs/portrait-preview.png (the portrait at full size, at ~60 px as in the
 game, and inside a gold ring). After changing the TGA, restart WoW fully:
@@ -260,7 +263,7 @@ def _coeffs(pa, pb):
     return [rows[i][8] / rows[i][i] for i in range(n)]
 
 
-def paint():
+def paint(logo=False):
     size = (S, S)
     c = S / 2
 
@@ -297,6 +300,8 @@ def paint():
     # Vignette and round cut-out (the game's gold ring sits on top of the edge).
     vig = radial((S // 4, S // 4), (S / 8, S / 8), S / 8, (255, 255, 255, 255), (60, 50, 50, 255), 2.8).resize(size, Image.BICUBIC)
     bg = ImageChops.multiply(bg, vig)
+    if logo:
+        return logo_frame(bg)
     mask = Image.new("L", size, 0)
     ImageDraw.Draw(mask).ellipse((4, 4, S - 4, S - 4), fill=255)
     bg.putalpha(mask)
@@ -306,6 +311,31 @@ def paint():
     rgb = out.convert("RGB").filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=2))
     rgb.putalpha(out.split()[3])
     return rgb
+
+
+def logo_frame(bg):
+    """Square project logo (CurseForge): the full-bleed painting with darker
+    corners and a gold ring, like the game's portrait frames. Our own art only."""
+    size = (S, S)
+    out = bg.convert("RGB")
+    corners = radial((S // 4, S // 4), (S / 8, S / 8), S / 8, (255, 255, 255, 255), (20, 16, 16, 255), 2.2).resize(size, Image.BICUBIC)
+    out = ImageChops.multiply(out, corners.convert("RGB"))
+    d = ImageDraw.Draw(out)
+    m = S * 0.035
+    d.ellipse((m - 10, m - 10, S - m + 10, S - m + 10), outline=(40, 28, 12), width=30)
+    d.ellipse((m, m, S - m, S - m), outline=(212, 170, 72), width=18)
+    d.ellipse((m + 16, m + 16, S - m - 16, S - m - 16), outline=(120, 86, 34), width=6)
+    d.ellipse((m + 4, m + 4, S - m - 4, S - m - 4), outline=(255, 228, 150), width=3)
+    return out
+
+
+def write_logos():
+    big = paint(logo=True)
+    for px, name in ((400, "curseforge-logo.png"), (512, "curseforge-logo-512.png")):
+        img = big.resize((px, px), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.0, percent=50, threshold=2))
+        path = os.path.join(ROOT, "docs", name)
+        img.save(path)
+        print("wrote", path)
 
 
 def preview(img):
@@ -331,6 +361,9 @@ def write_tga(path, img):
 
 
 def main():
+    if "--logo" in __import__("sys").argv:
+        write_logos()
+        return
     img = paint()
     write_tga(TGA, img)
     os.makedirs(os.path.dirname(PREVIEW), exist_ok=True)

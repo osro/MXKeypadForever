@@ -384,18 +384,16 @@ The same workflow can also publish the addon to CurseForge with the
 [.pkgmeta](.pkgmeta). The Options+ plugin can't go on CurseForge, so it stays on
 the GitHub Releases page, and the CurseForge description links to it.
 
-Uploads start once the project is set up:
+The CurseForge project ID is `1853816`, set in the TOC as
+`## X-Curse-Project-ID:`. Uploads need the CurseForge API token saved as the
+repository secret `CF_API_KEY`; without it, a run only packages the addon (no
+upload).
 
-1. The CurseForge project exists, and its numeric project ID is in the TOC as
-   `## X-Curse-Project-ID:` (`0` means not set up yet).
-2. A CurseForge API token is saved as the repository secret `CF_API_KEY`.
-
-Until then, every run only packages the addon (no upload) and checks that the
-CurseForge zip has the same files as the GitHub zip. With both in place, pushing
-a `vX.Y.Z` tag publishes to GitHub Releases and CurseForge, with CHANGELOG.md as
-the CurseForge changelog. The packager reads `## Interface: 16001` and files the
-upload under CurseForge's WoW Forever game version. A draft of the project page
-text is in [docs/curseforge-description.md](docs/curseforge-description.md).
+Every run checks that the CurseForge zip has the same files as the GitHub zip.
+Pushing a `vX.Y.Z` tag publishes to GitHub Releases and CurseForge, with
+CHANGELOG.md as the CurseForge changelog. The packager reads `## Interface: 16001`
+and files the upload under CurseForge's WoW Forever game version. A draft of the
+project page text is in [docs/curseforge-description.md](docs/curseforge-description.md).
 
 ## License
 

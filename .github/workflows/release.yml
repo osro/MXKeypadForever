@@ -42,7 +42,7 @@ jobs:
 
       # CurseForge: the BigWigsMods packager builds the addon zip from .pkgmeta
       # and uploads it. It only uploads on a tag, with the CF_API_KEY secret set
-      # and a real "## X-Curse-Project-ID:" in the TOC (0 = not set up yet);
+      # and a real "## X-Curse-Project-ID:" in the TOC (0 = none);
       # otherwise it only packages (-d), and the zip is checked against ours.
       - name: CurseForge setup
         id: cf

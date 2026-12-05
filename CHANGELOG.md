@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.0.1
 
 - Release builds are also published to CurseForge (project 1853816).
-  The release zip now includes the LICENSE file.
+- The release zip now includes the LICENSE file.
+- Documentation moved to the GitHub wiki (installation, setup, commands,
+  troubleshooting, FAQ); the README links to it.
+- No gameplay changes since 1.0.0.
 
 ## 1.0.0
 

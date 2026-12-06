@@ -1,0 +1,4 @@
+-- Written by the MX Keypad Forever Logi Options+ plugin (it overwrites this
+-- file with its own version number while it runs). WoW reads it on login and
+-- /reload, so the addon can warn when the plugin and addon versions differ.
+-- Empty here means no plugin has written it yet.

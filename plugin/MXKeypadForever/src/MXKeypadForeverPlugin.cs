@@ -87,6 +87,14 @@ namespace Loupedeck.MXKeypadForeverPlugin
                 this.OnPluginStatusChanged(Loupedeck.PluginStatus.Warning,
                     $"MXKeypadForever.lua not found. Install the addon, log in once, then /reload. Custom WoW folder: put wow=<path> in {SlotStore.ConfigFilePath()}");
             }
+            else if (this.Store.CompareToAddon() is Int32 order && order != 0)
+            {
+                var message = order < 0
+                    ? $"This plugin ({SlotStore.PluginVersion}) is older than the WoW addon ({this.Store.AddonVersion}). Update the plugin from https://github.com/osro/MXKeypadForever/releases"
+                    : $"The WoW addon ({this.Store.AddonVersion}) is older than this plugin ({SlotStore.PluginVersion}). Update the addon from CurseForge or https://github.com/osro/MXKeypadForever/releases";
+                PluginLog.Warning(message);
+                this.OnPluginStatusChanged(Loupedeck.PluginStatus.Warning, message);
+            }
             else
             {
                 this.OnPluginStatusChanged(Loupedeck.PluginStatus.Normal, null);

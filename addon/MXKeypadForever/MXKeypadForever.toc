@@ -8,6 +8,7 @@
 ## IconTexture: Interface\AddOns\MXKeypadForever\Media\KeypadPortrait
 ## AddonCompartmentFunc: MXKeypadForever_OnAddonCompartmentClick
 
+PluginInfo.lua
 Core.lua
 UI.lua
 Minimap.lua

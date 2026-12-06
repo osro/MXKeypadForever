@@ -151,11 +151,12 @@ the character that was played most recently.
 
 ## Key combos
 
-Default combos, slot *n* = 1–9 on each page:
+Default combos, slot *n* = 1–9 on each page. The F-key pages skip F4 (ALT+F4 closes
+the game window on Windows), so slots 4–9 use F5–F10 instead of F4–F9:
 
 | Page | Default combo |
 |---|---|
-| 1 | `ALT-CTRL-SHIFT-F`*n* (unchanged from before pages existed) |
+| 1 | `ALT-CTRL-SHIFT-F`*n* |
 | 2 | `ALT-CTRL-F`*n* |
 | 3 | `ALT-SHIFT-F`*n* |
 | 4 | `ALT-CTRL-SHIFT-`*n* (number row) |

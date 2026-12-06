@@ -75,9 +75,15 @@ function ns.SlotLabel(index)
     return "Page " .. page .. " slot " .. slot
 end
 
-local function DefaultKey(index)
+-- F-key sets skip F4 (ALT+F4 closes the game window on Windows): slots 1-3 use
+-- F1-F3, slots 4-9 use F5-F10. Other sets use the slot number as is.
+local function DefaultKey(index, legacy)
     local page, slot = ns.PageOf(index)
-    return (DEFAULT_SETS[page] or DEFAULT_SETS[1]) .. slot
+    local set = DEFAULT_SETS[page] or DEFAULT_SETS[1]
+    if not legacy and set:sub(-1) == "F" and slot >= 4 then
+        slot = slot + 1
+    end
+    return set .. slot
 end
 ns.DefaultKey = DefaultKey
 
@@ -632,6 +638,15 @@ local function InitDB()
     db.profiles = db.profiles or {}
     db.pages = tonumber(db.pages) or ns.DEFAULT_PAGES
     db.keys = db.keys or {}
+    -- 1.0.2: combos that were still the old F4-based defaults move to the new ones.
+    if (tonumber(db.keysVersion) or 1) < 2 then
+        for index = 1, SLOT_COUNT * ns.MAX_PAGES do
+            if db.keys[index] == DefaultKey(index, true) then
+                db.keys[index] = DefaultKey(index)
+            end
+        end
+        db.keysVersion = 2
+    end
     for index = 1, SLOT_COUNT * ns.MAX_PAGES do
         db.keys[index] = db.keys[index] or DefaultKey(index)
     end

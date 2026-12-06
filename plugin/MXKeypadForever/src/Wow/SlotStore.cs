@@ -105,7 +105,18 @@ namespace Loupedeck.MXKeypadForeverPlugin
             }
         }
 
-        internal static String DefaultKey(Int32 index) => DefaultSets[index / SlotCount] + ((index % SlotCount) + 1);
+        // F-key sets skip F4 (ALT+F4 closes the game window on Windows): slots 1-3 use
+        // F1-F3, slots 4-9 F5-F10. Must match DefaultKey in the addon's Core.lua.
+        internal static String DefaultKey(Int32 index)
+        {
+            var set = DefaultSets[index / SlotCount];
+            var slot = (index % SlotCount) + 1;
+            if (set.EndsWith("F", StringComparison.Ordinal) && slot >= 4)
+            {
+                slot++;
+            }
+            return set + slot;
+        }
 
         private static String[] DefaultKeys() =>
             Enumerable.Range(0, MaxSlots).Select(DefaultKey).ToArray();

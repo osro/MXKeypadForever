@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2
+
+- **Windows fix:** slot 4 sent ALT+F4 and closed WoW. The F-key default combos now
+  skip F4 (slots 4-9 use F5-F10). Combos still at the old defaults are moved
+  automatically; combos you set yourself are left alone.
+- **Windows fix:** the plugin now finds WoW on any fixed drive (e.g.
+  `C:\Games\World of Warcraft`), so pages 2+ and the spell icons show up.
+- Pages 2-3 are offered in Options+ even before the addon's file has been read.
+
 ## 1.0.1
 
 - Release builds are also published to CurseForge (project 1853816).

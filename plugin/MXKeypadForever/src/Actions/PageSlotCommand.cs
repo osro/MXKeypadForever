@@ -61,7 +61,11 @@ namespace Loupedeck.MXKeypadForeverPlugin
 
         private void UpdateParameters()
         {
-            var pages = this.Owner?.Store.PageCount ?? 1;
+            // Until the addon's file has been read (or when it can't be found, e.g. a
+            // WoW folder in a non-default place) offer the addon's default pages, so
+            // Options+ never shows an empty list.
+            var store = this.Owner?.Store;
+            var pages = store == null || store.SourceFile == null ? SlotStore.DefaultPages : store.PageCount;
             if (pages == this._pagesShown)
             {
                 return;

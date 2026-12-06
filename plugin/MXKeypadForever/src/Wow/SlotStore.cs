@@ -31,6 +31,8 @@ namespace Loupedeck.MXKeypadForeverPlugin
 
         public const Int32 MaxPages = 5;
 
+        public const Int32 DefaultPages = 3;    // the addon's default (DEFAULT_PAGES in Core.lua)
+
         public const Int32 MaxSlots = SlotCount * MaxPages;
 
         // Default combo prefix per page; slot number appended. Must match
@@ -70,6 +72,10 @@ namespace Loupedeck.MXKeypadForeverPlugin
 
         public void Start()
         {
+            if (this._timer != null)
+            {
+                return;
+            }
             this.Check(force: true);
             this._timer = new Timer(_ => this.Check(force: false), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
         }
@@ -124,9 +130,28 @@ namespace Loupedeck.MXKeypadForeverPlugin
 
             if (OperatingSystem.IsWindows())
             {
-                yield return @"C:\Program Files (x86)\World of Warcraft";
-                yield return @"C:\Program Files\World of Warcraft";
-                yield return @"D:\World of Warcraft";
+                // Every fixed drive, in the usual places (e.g. C:\Games\World of Warcraft).
+                DriveInfo[] drives;
+                try
+                {
+                    drives = DriveInfo.GetDrives();
+                }
+                catch
+                {
+                    drives = new DriveInfo[0];
+                }
+                var roots = drives.Where(d => d.DriveType == DriveType.Fixed).Select(d => d.Name).ToList();
+                if (roots.Count == 0)
+                {
+                    roots.Add(@"C:\");
+                }
+                foreach (var sub in new[] { "", "Games", "Program Files (x86)", "Program Files", "Blizzard", "Games\\Blizzard" })
+                {
+                    foreach (var drive in roots)
+                    {
+                        yield return Path.Combine(drive, sub, "World of Warcraft");
+                    }
+                }
             }
             else
             {

@@ -31,6 +31,9 @@ namespace Loupedeck.MXKeypadForeverPlugin
             this.Icons = new IconCache(
                 () => System.IO.Path.Combine(this.GetPluginDataDirectory(), "icons"),
                 new IIconProvider[] { new WagoIconProvider(this.WebIconsEnabled) });
+            // Read the addon's file now so pages and keys are known when Options+
+            // loads the actions (their OnLoad runs before Load()).
+            this.Store.Start();
         }
 
         public override void Load()

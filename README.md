@@ -32,7 +32,7 @@ spell icons, troubleshooting, FAQ and releasing.
 
 ## Requirements
 
-- macOS or Windows (tested on macOS; Windows is untested).
+- macOS or Windows (tested on macOS and Windows 11).
 - World of Warcraft Forever (the `_forever_` client).
 - Logitech MX Keypad and Logi Options+ with plugin support (Logi Plugin Service 6.4 or newer).
 - To build the plugin from source: the [.NET 10 SDK](https://dotnet.microsoft.com/download)
@@ -82,7 +82,7 @@ Start WoW Forever and enable **MX Keypad Forever** in the AddOns list.
 it. On macOS, `.lplug4` files open in Logitech's LogiPluginServiceTool (installed
 with Options+), which installs the plugin. (Checked: the file type belongs to that
 tool on a Mac with Options+. Not checked: the install from a release file itself,
-and Windows.)
+and that install on Windows.)
 
 **From source.** Building also installs the plugin for you: it writes a link file
 into the Logi Plugin Service's Plugins folder and asks the service to reload the plugin.
@@ -302,10 +302,11 @@ with a file watcher and also checks every 2 seconds.
 
 These are also marked in the code.
 
-- **Windows is untested.** Unverified there:
+- **Windows is tested, with gaps.** Tested on Windows 11 with the plugin built from
+  source: pages 1-3, key presses and icons. Not verified there:
+  - installing from the `.lplug4` release file;
   - the WoW Forever process names (`Wow`, `WowClassic`, `WowForever`, `Wow-64`),
-    which are used only to link the Options+ profile to the game;
-  - the icon cache path.
+    which are used only to link the Options+ profile to the game.
 - **No device list in the plugin package.** The Logi SDK has no device value for
   the MX Keypad, so `supportedDevices` is left out of the package file. It works on
   the MX Keypad tested so far.

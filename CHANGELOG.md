@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Version check between addon and plugin.** The addon saves its version in its
+  SavedVariables and the plugin writes its own into the addon's `PluginInfo.lua`.
+  If they differ, the addon prints a warning in chat at login (after the plugin
+  has run once and you `/reload`), and Options+ shows a plugin warning that names
+  which side is older.
+
 ## 1.0.2
 
 - **Windows fix:** slot 4 sent ALT+F4 and closed WoW. The F-key default combos now

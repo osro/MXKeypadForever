@@ -10,6 +10,7 @@
 --
 -- SavedVariables layout (account-wide, MXKeypadForeverDB):
 --   version  = 1
+--   addonVersion = "1.0.2"              -- this addon's version, so the plugin can warn when it is older
 --   current  = "Name-Realm:specIndex"   -- profile of the last active character/spec
 --   updated  = <time()>                  -- when `current` was last written
 --   pages    = 3                        -- number of pages (1-5)
@@ -628,6 +629,62 @@ local function RefreshItemNames()
 end
 
 ---------------------------------------------------------------------------
+-- Version check
+---------------------------------------------------------------------------
+-- The plugin writes its version into PluginInfo.lua (next to this file) while
+-- Options+ runs; WoW loads it on login/reload. We write ours to SavedVariables,
+-- which the plugin reads. So each side can warn about the other being outdated.
+
+local RELEASES_URL = "github.com/osro/MXKeypadForever/releases"
+
+function ns.AddonVersion()
+    local getMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    local ok, version = pcall(getMeta, addonName, "Version")
+    return ok and type(version) == "string" and version or nil
+end
+
+-- "1.2.3" -> 1, 2, 3 ; nil when it doesn't look like a version.
+local function ParseVersion(text)
+    local a, b, c = tostring(text or ""):match("^v?(%d+)%.(%d+)%.(%d+)")
+    if a then
+        return tonumber(a), tonumber(b), tonumber(c)
+    end
+end
+
+-- -1 if x < y, 1 if x > y, 0 if equal, nil if either isn't a version.
+function ns.CompareVersions(x, y)
+    local x1, x2, x3 = ParseVersion(x)
+    local y1, y2, y3 = ParseVersion(y)
+    if not x1 or not y1 then
+        return nil
+    end
+    local xs, ys = { x1, x2, x3 }, { y1, y2, y3 }
+    for i = 1, 3 do
+        if xs[i] ~= ys[i] then
+            return xs[i] < ys[i] and -1 or 1
+        end
+    end
+    return 0
+end
+
+-- Returns the plugin's version and a warning text (nil when versions match or
+-- no plugin has reported in). Also kept in ns.versionWarning for the UI.
+function ns.CheckPluginVersion()
+    local info = _G.MXKeypadForeverPluginInfo
+    local plugin = type(info) == "table" and info.version or nil
+    local addon = ns.AddonVersion()
+    ns.pluginVersion = plugin
+    ns.versionWarning = nil
+    local order = ns.CompareVersions(plugin, addon)
+    if order == -1 then
+        ns.versionWarning = ("The Options+ plugin (%s) is older than this addon (%s). Update the plugin: %s"):format(plugin, addon, RELEASES_URL)
+    elseif order == 1 then
+        ns.versionWarning = ("This addon (%s) is older than the Options+ plugin (%s). Update the addon from CurseForge or %s"):format(addon, plugin, RELEASES_URL)
+    end
+    return plugin, ns.versionWarning
+end
+
+---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
 
@@ -635,6 +692,7 @@ local function InitDB()
     local db = type(MXKeypadForeverDB) == "table" and MXKeypadForeverDB or {}
     MXKeypadForeverDB = db
     db.version = 1
+    db.addonVersion = ns.AddonVersion()
     db.profiles = db.profiles or {}
     db.pages = tonumber(db.pages) or ns.DEFAULT_PAGES
     db.keys = db.keys or {}
@@ -674,6 +732,10 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
             eventFrame:UnregisterEvent("ADDON_LOADED")
         end
     elseif event == "PLAYER_LOGIN" then
+        local _, warning = ns.CheckPluginVersion()
+        if warning then
+            Print("|cffffd100" .. warning .. "|r")
+        end
         ns.Apply()
         if ns.InitUI then
             ns.InitUI()

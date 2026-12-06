@@ -67,6 +67,21 @@ namespace Loupedeck.MXKeypadForeverPlugin
 
         public String Profile { get; private set; }
 
+        // Version the addon wrote to its SavedVariables ("addonVersion"); null for addons before 1.1.0.
+        public String AddonVersion { get; private set; }
+
+        // The plugin's own version, as written to the addon's PluginInfo.lua.
+        public static String PluginVersion =>
+            typeof(SlotStore).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+
+        // -1 plugin older than addon, 1 plugin newer, 0 same, null unknown (no addon version yet).
+        public Int32? CompareToAddon()
+        {
+            return Version.TryParse(this.AddonVersion, out var addon) && Version.TryParse(PluginVersion, out var plugin)
+                ? plugin.CompareTo(addon) switch { < 0 => -1, > 0 => 1, _ => 0 }
+                : null;
+        }
+
         // Pages in use (1..MaxPages); 1 for files without a "pages" field.
         public Int32 PageCount { get; private set; } = 1;
 
@@ -353,6 +368,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
                 lock (this._lock)
                 {
                     var (file, dirs) = this.Locate();
+                    this.WritePluginInfo(file);
                     if (force || DateTime.UtcNow - this._lastWatcherSetup > TimeSpan.FromSeconds(30))
                     {
                         this.SetupWatchers(dirs);
@@ -391,6 +407,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
             var keys = DefaultKeys();
             var pages = 1;
             String profileKey = null;
+            String addonVersion = null;
 
             if (file != null)
             {
@@ -425,6 +442,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
                         }
                     }
 
+                    addonVersion = db.GetString("addonVersion");
                     profileKey = db.GetString("current");
                     var slotTable = db.GetTable("profiles")?.GetTable(profileKey ?? "")?.GetTable("slots");
                     for (var i = 0; i < pages * SlotCount; i++)
@@ -442,6 +460,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
             }
 
             var changed = file != this.SourceFile
+                || addonVersion != this.AddonVersion
                 || profileKey != this.Profile
                 || pages != this.PageCount
                 || !keys.SequenceEqual(this._keys)
@@ -450,6 +469,7 @@ namespace Loupedeck.MXKeypadForeverPlugin
             this._slots = slots;
             this._keys = keys;
             this.Profile = profileKey;
+            this.AddonVersion = addonVersion;
             this.PageCount = pages;
             if (file != this.SourceFile)
             {
@@ -461,6 +481,52 @@ namespace Loupedeck.MXKeypadForeverPlugin
                 PluginLog.Info($"Profile {profileKey ?? "(none)"}, {pages} page(s): " + String.Join(", ", slots.Take(pages * SlotCount).Select((s, i) => $"{(i / SlotCount) + 1}:{(i % SlotCount) + 1}={s?.Name ?? "-"}")));
             }
             return changed;
+        }
+
+        // Tell the addon which plugin version is running: write
+        //   <WoW>/_forever_/Interface/AddOns/MXKeypadForever/PluginInfo.lua
+        // (the addon's TOC loads it, so it shows up after the next /reload).
+        // Only rewritten when the content differs; never fails the check.
+        private String _pluginInfoWritten;
+
+        private void WritePluginInfo(String savedVariablesFile)
+        {
+            try
+            {
+                if (savedVariablesFile == null)
+                {
+                    return;
+                }
+                // .../_forever_/WTF/Account/<ACCOUNT>/SavedVariables/MXKeypadForever.lua
+                var dir = Path.GetDirectoryName(savedVariablesFile);
+                for (var i = 0; i < 4 && dir != null; i++)
+                {
+                    dir = Path.GetDirectoryName(dir);
+                }
+                var addonDir = dir == null ? null : Path.Combine(dir, "Interface", "AddOns", "MXKeypadForever");
+                if (addonDir == null || !Directory.Exists(addonDir))
+                {
+                    return;
+                }
+                var target = Path.Combine(addonDir, "PluginInfo.lua");
+                var content = "-- Written by the MX Keypad Forever Logi Options+ plugin; the addon reads it to check versions.\n"
+                    + $"MXKeypadForeverPluginInfo = {{ version = \"{PluginVersion}\" }}\n";
+                var key = target + "|" + content;
+                if (key == this._pluginInfoWritten)
+                {
+                    return;
+                }
+                if (!File.Exists(target) || File.ReadAllText(target) != content)
+                {
+                    File.WriteAllText(target, content);
+                    PluginLog.Info($"Wrote plugin version {PluginVersion} to {target}");
+                }
+                this._pluginInfoWritten = key;
+            }
+            catch (Exception ex)
+            {
+                PluginLog.Verbose(ex, "Could not write PluginInfo.lua");
+            }
         }
     }
 }

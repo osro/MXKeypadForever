@@ -10,7 +10,7 @@ It has two parts:
 
 - **WoW addon** (`addon/MXKeypadForever`): a 3×3 slot window with a page
   selector, a minimap button, and hidden secure buttons bound to key combos, nine
-  per page (page 1: `ALT-CTRL-SHIFT-F1` … `ALT-CTRL-SHIFT-F9` by default).
+  per page (page 1: `ALT-CTRL-SHIFT-F1` … `F10`, skipping F4, by default).
 - **Logi Options+ plugin** (`plugin/MXKeypadForever`): actions **Slot 1** …
   **Slot 9** for page 1 and **More pages** › **Page 2 · Slot 1** … for the other
   pages. Each action sends its slot's key combo to WoW. The plugin also reads what

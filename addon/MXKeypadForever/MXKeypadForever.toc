@@ -2,7 +2,7 @@
 ## Title: MX Keypad Forever
 ## Notes: Nine spell/item/macro slots for the Logitech MX Keypad. The Options+ plugin reads the slot names from the SavedVariables file.
 ## Author: osro
-## Version: 1.0.1
+## Version: 1.0.2
 ## X-Curse-Project-ID: 1853816
 ## SavedVariables: MXKeypadForeverDB
 ## IconTexture: Interface\AddOns\MXKeypadForever\Media\KeypadPortrait

@@ -18,7 +18,7 @@ description: Nine MX Keypad keys for WoW Forever. Each key casts the spell, item
 pluginFileName: MXKeypadForeverPlugin.dll
 
 # Plugin version.
-version: 1.0.1
+version: 1.0.2
 
 # Author of the plugin. The author can be a company or an individual developer.
 author: osro
